@@ -14,10 +14,11 @@
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
 .app{max-width:1040px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:10px}
 .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
-h1{font-size:16px;margin:0}
-.top .sub{color:#445}
+h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
+h1 img{width:32px;height:32px;border-radius:7px}
+.ver{font-size:10px;font-weight:400;color:var(--mute)}
 .pal{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
-.hd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 2px 2px}
+.hd{font-size:16px;font-weight:700;color:#000;margin:0 0 4px 2px}
 summary.disc{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding:3px 0;user-select:none}
 summary.disc::-webkit-details-marker{display:none}
 summary.disc::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s;flex:none;margin:0 4px 0 2px}
@@ -73,7 +74,7 @@ select.ctl{padding-right:4px}
 .namebox{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:6px 0 8px}
 .namebox input{flex:1;min-width:0}
 .chk{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
-.chkh .ttl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.chkh .ttl{font-size:14px;font-weight:700;color:#000}
 .badge{margin-left:6px;font-size:11px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:0 8px}
 .badge.w{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
 .ckbar{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
@@ -130,7 +131,7 @@ select.ctl{padding-right:4px}
 <symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
 </defs></svg>
 <main class="app">
-<header class="top"><h1>Scan to searchable PDF</h1><span class="sub">Local OCR, handwriting models and a review step. Nothing leaves this tab unless you add a Claude key.</span><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<header class="top"><h1><img src="icons/icon-192.png" alt=""><span>OhSeeArr</span><small class="ver">v1.0.0</small></h1><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
 <section class="pal" id="s-files">
