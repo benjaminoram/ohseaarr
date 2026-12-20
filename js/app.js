@@ -1,7 +1,7 @@
 // Wiring: connects the form, the file list and the pipeline. All DOM event handling for the page starts here.
 import { $ } from "./dom.js";
 import { PDFJS_WORKER_URL, FILE_STATUS } from "./constants.js";
-import { onStatus, reportStatus, sleep } from "./events.js";
+import { onStatus, onActivity, reportStatus, sleep } from "./events.js";
 import { createFileRecord, processFile, analyseFile, collectText } from "./pipeline.js";
 import { buildSearchablePdf } from "./pdf/build.js";
 import { summariseFile } from "./text/summarise.js";
@@ -17,9 +17,14 @@ import { initWaves } from "./ui/waves.js";
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
 
 const files = [];                 // every file record, in the order added
-const run = { active: false, stopRequested: false };
+const run = { active: false, stopRequested: false, current: null, position: null };
+const activities = new Map();     // key -> { label, fraction }: downloads and start-up work shared by every file
 
 onStatus(text => { $("status").textContent = text; });
+onActivity(({ key, label, fraction, finished }) => {
+  if (finished) activities.delete(key); else activities.set(key, { label, fraction });
+  if (run.current) drawProgress(run.current);
+});
 // pwa.js reloads the page once to become cross-origin isolated; never while files are loaded.
 window.ohseaarrCanReload = () => files.length === 0;
 
@@ -76,15 +81,27 @@ async function rebuild(f) {
 }
 
 /* ---------- running ---------- */
-const pipelineControl = { shouldStop: () => run.stopRequested, onProgress: f => (f.status === FILE_STATUS.WORKING ? showProgress(f) : syncCard(f)) };
+// Progress reports arrive many times a second while lines are read in parallel; draw at most once a frame.
+let drawQueued = null;
+function drawProgress(f) {
+  if (drawQueued) return;
+  drawQueued = requestAnimationFrame(() => {
+    drawQueued = null;
+    if (f.status === FILE_STATUS.WORKING) showProgress(f, { position: run.position, activities: [...activities.values()] });
+  });
+}
+const pipelineControl = { shouldStop: () => run.stopRequested, onProgress: f => (f.status === FILE_STATUS.WORKING ? drawProgress(f) : syncCard(f)) };
 
 async function runAll() {
   if (run.active) return;
   run.active = true; run.stopRequested = false; updateRunControls(); $("stop").hidden = false;
   const options = readOptions(), naming = readNamingOptions();
-  for (const f of files) {
+  const todo = files.filter(f => f.status === FILE_STATUS.QUEUED || f.status === FILE_STATUS.ERROR);
+  // redraw every second so the elapsed time keeps moving while a long step reports nothing
+  const ticker = setInterval(() => { if (run.current) drawProgress(run.current); }, 1000);
+  for (const [i, f] of todo.entries()) {
     if (run.stopRequested) break;
-    if (f.status !== FILE_STATUS.QUEUED && f.status !== FILE_STATUS.ERROR) continue;
+    run.current = f; run.position = { index: i + 1, count: todo.length };
     try {
       clearChecker(f);
       await processFile(f, options, naming, pipelineControl);
@@ -94,6 +111,7 @@ async function runAll() {
     }
     refreshNames(false);
   }
+  clearInterval(ticker); run.current = run.position = null;
   run.active = false; $("stop").hidden = true;
   reportStatus(run.stopRequested ? "Stopped." : files.some(f => f.output) ? "Done." : "");
   updateRunControls();
