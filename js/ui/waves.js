@@ -1,96 +1,98 @@
-// Draws the two rows of waves in the title bar and animates them. Swells travel along the row; each one
-// has its own life cycle: it rises, then either subsides or steepens, curls over and crashes.
-import { WAVE_ROWS, WAVE_BREAK_CHANCE } from "../constants.js";
+// Draws the two rows of waves in the title bar. Each row is a sum of wave trains, so crests overtake, merge and
+// separate on their own. A tall crest tips forward (the crest travels faster than the water under it); when the
+// front face leans past vertical the lip overhangs, breaks, and throws spray that falls under gravity.
+import { WAVE_ROWS, WAVE_COMPONENTS, WAVE_SAMPLE_STEP, WAVE_SPRAY_GRAVITY, WAVE_SPRAY_MAX } from "../constants.js";
 
+const TAU = Math.PI * 2;
 const f = n => +n.toFixed(1);
-const ease = s => s * s * (3 - 2 * s);
-const clamp01 = s => Math.min(1, Math.max(0, s));
-const MIN_H = 0.15;          // height of a swell at the start and end of its cycle, as a share of its full height
-const RISE_END = 0.45, BREAK_END = 0.78;
 
-/** Shape of a swell at phase p (0 to 1): height share h, crest position pk along its width, curl amount c (0 to 1). */
-export function swellProfile(p, breaks) {
-  if (!breaks) return { h: MIN_H + (1 - MIN_H) * Math.sin(Math.PI * p), pk: 0.58, c: 0 };
-  if (p < RISE_END) { const s = p / RISE_END; return { h: MIN_H + (1 - MIN_H) * ease(s), pk: 0.58 + 0.04 * s * s, c: 0 }; }
-  if (p < BREAK_END) { const s = (p - RISE_END) / (BREAK_END - RISE_END); return { h: 1 - 0.15 * s, pk: 0.62 + 0.06 * s, c: ease(clamp01(s * 1.4)) }; }
-  const s = (p - BREAK_END) / (1 - BREAK_END), e = ease(s);
-  return { h: 0.85 + (MIN_H - 0.85) * e, pk: 0.68 + (0.58 - 0.68) * e + 0.12 * Math.sin(Math.PI * s), c: 1 - ease(clamp01((s - 0.35) / 0.65)) };
+/** Random wave trains for one row. Longer trains travel faster (deep-water dispersion: speed ~ sqrt(length)). */
+export function createRow(row, rng = Math.random) {
+  const g = TAU * row.speed ** 2 / row.swell;
+  const trains = Array.from({ length: WAVE_COMPONENTS }, () => {
+    const len = row.swell * (0.55 + rng() * 1.1), k = TAU / len;
+    const steep = row.steep[0] + rng() * (row.steep[1] - row.steep[0]);
+    return { k, w: Math.sqrt(g * k), a: Math.min(len * steep, row.amp * (0.7 + rng() * 0.6)) * (0.8 + 0.4 * len / row.swell), phase: rng() * TAU };
+  });
+  return { trains };
 }
 
-/** Path segment for one swell starting at (x0, y) and ending at (x0 + w, y). X maps row coordinates to screen. */
-export function swellSegment(x0, w, y, amp, p, breaks, X = v => v) {
-  const { h: hs, pk, c } = swellProfile(p, breaks), h = amp * hs, py = y - h, px = x0 + w * pk;
-  const P = (u, v) => `${f(X(u))} ${f(v)}`;
-  if (c < 0.04) {
-    return ` C${P(x0 + w * 0.22, y)} ${P(px - w * 0.18, py)} ${P(px, py)} C${P(px + w * 0.18, py)} ${P(x0 + w * 0.78, y)} ${P(x0 + w, y)}`;
+/** Water height above the baseline at x, time t (seconds). Crests are sharper than troughs. */
+export function heightAt(state, x, t) {
+  let h = 0;
+  for (const tr of state.trains) h += tr.a * Math.cos(tr.k * x - tr.w * t + tr.phase);
+  return h > 0 ? h + h * h * 0.02 : h;
+}
+
+/** Points [x, y, ...] of the surface from x = -pad to width + pad. Crests are pushed forward by lean * h^2. */
+export function surfacePoints(state, row, t, vw) {
+  const pts = [], pad = 40, top = row.baseline - 3, bottom = row.height - row.baseline - 3;
+  for (let x0 = -pad; x0 <= vw + pad; x0 += WAVE_SAMPLE_STEP) {
+    const h = heightAt(state, x0, t), up = h > 0 ? top * Math.tanh(h / top) : -bottom * Math.tanh(-h / bottom);
+    pts.push(x0 + (h > 0 ? row.lean * h * h : 0), row.baseline - up);
   }
-  // Breaking: the face rises, the lip tips forward and down, then rolls back on itself.
-  return ` C${P(x0 + w * 0.2, y)} ${P(px - w * 0.14, py + h * 0.15)} ${P(px, py)}`
-    + ` C${P(px + w * 0.14 * c, py - h * 0.2 * c)} ${P(px + w * 0.28 * c, py - h * 0.02 * c)} ${P(px + w * 0.25 * c, py + h * 0.4 * c)}`
-    + ` C${P(px + w * 0.23 * c, py + h * 0.58 * c)} ${P(px + w * 0.08 * c, py + h * 0.55 * c)} ${P(px + w * 0.09 * c, py + h * 0.36 * c)}`
-    + ` C${P(px + w * 0.12 * c, py + h * 0.62)} ${P(x0 + w * 0.88, y)} ${P(x0 + w, y)}`;
+  return pts;
 }
 
-function newSwell(row, rng) {
-  const period = row.period[0] + rng() * (row.period[1] - row.period[0]);
-  return { x: 0, w: row.swell * (0.65 + rng() * 0.7), age: rng() * period, period, ...roll(row, rng) };
-}
-function roll(row, rng) {   // a fresh size and fate for the next cycle
-  return { amp: Math.min(row.amp * (0.6 + rng() * 0.8) * 1.35, (row.baseline - 3) / 1.3), breaks: rng() < WAVE_BREAK_CHANCE };
+/** Indexes of crest tips that overhang: the last point before the surface turns back on itself. */
+export function breakerTips(pts) {
+  const tips = [];
+  for (let i = 4; i < pts.length; i += 2) if (pts[i] < pts[i - 2] && pts[i - 2] >= pts[i - 4]) tips.push(i - 2);
+  return tips;
 }
 
-/** Moves a row's swells on by dt seconds, adding and dropping swells so the row always covers width vw. */
-export function advanceRow(state, row, dt, vw, rng = Math.random) {
-  const margin = row.swell * 1.5, swells = state.swells;
-  for (const s of swells) {
-    s.x += row.speed * dt; s.age += dt;
-    if (s.age >= s.period) { s.age -= s.period; Object.assign(s, roll(row, rng)); }
-  }
-  while (!swells.length || swells[0].x > -margin) {
-    const s = newSwell(row, rng); s.x = (swells.length ? swells[0].x : 0) - s.w; swells.unshift(s);
-  }
-  while (swells.length > 1 && swells[swells.length - 1].x > vw + margin) swells.pop();
-  for (let last = swells.at(-1); last.x + last.w < vw + margin; last = swells.at(-1)) {
-    const s = newSwell(row, rng); s.x = last.x + last.w; swells.push(s);
+export function spawnSpray(spray, tipX, tipY, speed, rng = Math.random) {
+  for (let n = 0; n < 2 && spray.length < WAVE_SPRAY_MAX; n++) {
+    spray.push({ x: tipX, y: tipY, vx: speed * (1.1 + rng() * 0.9), vy: -(4 + rng() * 14), life: 0, span: 0.6 + rng() * 0.7, r: 0.7 + rng() * 0.7 });
   }
 }
 
-export function rowPath(state, row, vw) {
-  const X = row.reverse ? v => vw - v : v => v, y = row.baseline, first = state.swells[0];
-  let d = `M${f(X(first.x))} ${y}`;
-  for (const s of state.swells) d += swellSegment(s.x, s.w, y, s.amp, s.age / s.period, s.breaks, X);
-  const last = state.swells[state.swells.length - 1];
-  return { d, closed: `${d} V${row.height} H${f(X(first.x))} Z`, end: last.x + last.w };
+/** Moves droplets on by dt; droplets that fall back to the water, or time out, are dropped. */
+export function stepSpray(spray, dt, waterY) {
+  for (let i = spray.length - 1; i >= 0; i--) {
+    const p = spray[i];
+    p.life += dt; p.vy += WAVE_SPRAY_GRAVITY * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+    if (p.life > p.span || p.y > waterY) spray.splice(i, 1);
+  }
+}
+
+function outline(pts, row) {
+  let d = `M${f(pts[0])} ${f(pts[1])}`;
+  for (let i = 2; i < pts.length; i += 2) d += `L${f(pts[i])} ${f(pts[i + 1])}`;
+  return { line: d, area: `${d}V${row.height}H${f(pts[0])}Z` };
 }
 
 export function initWaves(rng = Math.random) {
   const box = document.querySelector(".waves"), NS = "http://www.w3.org/2000/svg";
+  const make = (tag, attrs) => { const el = document.createElementNS(NS, tag); for (const k in attrs) el.setAttribute(k, attrs[k]); return el; };
   const rows = WAVE_ROWS.map(row => {
-    const el = box.querySelector("." + row.name), svg = document.createElementNS(NS, "svg");
-    svg.setAttribute("preserveAspectRatio", "none"); svg.setAttribute("height", row.height);
-    const fill = document.createElementNS(NS, "path"), line = document.createElementNS(NS, "path");
-    fill.setAttribute("fill", row.fill);
-    for (const [k, v] of Object.entries({ fill: "none", stroke: "#fff", "stroke-opacity": ".75", "stroke-width": "1.5", "stroke-linecap": "round", "stroke-linejoin": "round" })) line.setAttribute(k, v);
-    svg.append(fill, line); el.replaceChildren(svg); el.style.height = row.height + "px";
-    return { row, svg, fill, line, state: { swells: [] } };
+    const el = box.querySelector("." + row.name);
+    const svg = make("svg", { preserveAspectRatio: "none", height: row.height });
+    const fill = make("path", { fill: row.fill, "fill-rule": "evenodd" });
+    const line = make("path", { fill: "none", stroke: "#fff", "stroke-opacity": ".8", "stroke-width": "1.4", "stroke-linecap": "round", "stroke-linejoin": "round" });
+    const drops = make("g", { fill: "#fff", "fill-opacity": ".85" });
+    svg.append(fill, line, drops); el.replaceChildren(svg); el.style.height = row.height + "px";
+    return { row, svg, fill, line, drops, state: createRow(row, rng), spray: [], cool: 0 };
   });
-  let vw = box.clientWidth || 1000;
+  let vw = box.clientWidth || 1000, t = rng() * 200;
   new ResizeObserver(() => { vw = box.clientWidth || vw; }).observe(box);
-  const draw = () => {
+  const draw = dt => {
     for (const r of rows) {
-      const { d, closed } = rowPath(r.state, r.row, vw);
+      const pts = surfacePoints(r.state, r.row, t, vw), { line, area } = outline(pts, r.row);
       r.svg.setAttribute("viewBox", `0 0 ${vw} ${r.row.height}`);
-      r.fill.setAttribute("d", closed); r.line.setAttribute("d", d);
+      r.fill.setAttribute("d", area); r.line.setAttribute("d", line);
+      r.cool -= dt;
+      if (dt > 0 && r.cool <= 0) {
+        const tips = breakerTips(pts);
+        if (tips.length) { const i = tips[Math.floor(rng() * tips.length)]; spawnSpray(r.spray, pts[i], pts[i + 1], r.row.speed, rng); r.cool = 0.05; }
+      }
+      stepSpray(r.spray, dt, r.row.baseline + 2);
+      r.drops.replaceChildren(...r.spray.map(p => make("circle", { cx: f(p.x), cy: f(p.y), r: p.r, "fill-opacity": f(0.85 * (1 - p.life / p.span)) })));
     }
   };
-  for (const r of rows) advanceRow(r.state, r.row, 0, vw, rng);
-  draw();
+  draw(0);
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let last = performance.now();
-  const frame = now => {
-    const dt = Math.min(0.05, (now - last) / 1000); last = now;
-    for (const r of rows) advanceRow(r.state, r.row, dt, vw, rng);
-    draw(); requestAnimationFrame(frame);
-  };
+  const frame = now => { const dt = Math.min(0.05, (now - last) / 1000); last = now; t += dt; draw(dt); requestAnimationFrame(frame); };
   requestAnimationFrame(frame);
 }

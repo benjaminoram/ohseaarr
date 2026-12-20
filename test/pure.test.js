@@ -6,7 +6,7 @@ import { composeName, safeName, nameParts, downloadName } from "../js/naming.js"
 import { toWinAnsi } from "../js/pdf/build.js";
 import { formatSize } from "../js/format.js";
 import { planThreads, makeLimiter } from "../js/concurrency.js";
-import { swellProfile, swellSegment, advanceRow, rowPath } from "../js/ui/waves.js";
+import { createRow, heightAt, surfacePoints, breakerTips, spawnSpray, stepSpray } from "../js/ui/waves.js";
 import { WAVE_ROWS } from "../js/constants.js";
 
 describe("vote", () => {
@@ -126,31 +126,37 @@ describe("makeLimiter", () => {
 
 describe("waves", () => {
   const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  it("starts and ends each cycle as the same low swell, so the loop is seamless", () => {
-    for (const breaks of [true, false]) {
-      const a = swellProfile(0, breaks), b = swellProfile(1, breaks);
-      expect(a.h).toBeCloseTo(b.h); expect(a.pk).toBeCloseTo(b.pk); expect(b.c).toBe(0);
+  it("makes longer wave trains travel faster", () => {
+    const row = WAVE_ROWS[0], st = createRow(row, seeded(3));
+    const speeds = st.trains.map(tr => ({ len: 1 / tr.k, c: tr.w / tr.k })).sort((a, b) => a.len - b.len);
+    for (let i = 1; i < speeds.length; i++) expect(speeds[i].c).toBeGreaterThanOrEqual(speeds[i - 1].c);
+  });
+  it("moves the surface forward as time passes", () => {
+    const st = { trains: [{ k: 0.05, w: 0.7, a: 4, phase: 0 }] };
+    const crest = t => { let best = 0; for (let x = 0; x < 120; x++) if (heightAt(st, x, t) > heightAt(st, best, t)) best = x; return best; };
+    expect(crest(2)).toBeGreaterThan(crest(0));
+  });
+  it("keeps every point inside the row and covers the width", () => {
+    for (const row of WAVE_ROWS) for (let sd = 1; sd <= 5; sd++) {
+      const st = createRow(row, seeded(sd)), pts = surfacePoints(st, row, sd * 7, 900);
+      for (let i = 1; i < pts.length; i += 2) { expect(pts[i]).toBeGreaterThanOrEqual(0); expect(pts[i]).toBeLessThanOrEqual(row.height); }
+      expect(pts[0]).toBeLessThan(0); expect(pts.at(-2)).toBeGreaterThan(900);
     }
   });
-  it("curls only on a breaking swell, and the curl peaks before it crashes", () => {
-    expect(swellProfile(0.6, false).c).toBe(0);
-    expect(swellProfile(0.7, true).c).toBeGreaterThan(0.9);
-    expect(swellProfile(0.97, true).c).toBeLessThan(0.2);
-    expect(swellProfile(0.97, true).h).toBeLessThan(0.3);
+  it("breaks only some of the time, and finds the tip where the surface turns back", () => {
+    expect(breakerTips([0, 5, 4, 3, 6, 2, 5, 4, 9, 5])).toEqual([4]);
+    let frames = 0, total = 0;
+    const row = WAVE_ROWS[0];
+    for (let sd = 1; sd <= 6; sd++) { const st = createRow(row, seeded(sd * 13)); for (let t = 0; t < 120; t += 0.5) { total++; if (breakerTips(surfacePoints(st, row, t, 1000)).length) frames++; } }
+    expect(frames).toBeGreaterThan(0);
+    expect(frames / total).toBeLessThan(0.4);
   });
-  it("ends each swell segment on the baseline and stays inside the row", () => {
-    for (const row of WAVE_ROWS) for (let i = 0; i <= 20; i++) for (const breaks of [true, false]) {
-      const seg = swellSegment(100, row.swell, row.baseline, row.amp * 1.35, i / 20, breaks);
-      const nums = seg.replace(/C/g, " ").split(/\s+/).filter(Boolean).map(Number);
-      expect(nums.at(-2)).toBeCloseTo(100 + row.swell); expect(nums.at(-1)).toBe(row.baseline);
-      for (let k = 1; k < nums.length; k += 2) { expect(nums[k]).toBeGreaterThanOrEqual(0); expect(nums[k]).toBeLessThanOrEqual(row.height); }
-    }
-  });
-  it("keeps a row covering the width as it travels", () => {
-    const row = WAVE_ROWS[0], state = { swells: [] }, rng = seeded(7);
-    for (let t = 0; t < 600; t++) advanceRow(state, row, 0.1, 1000, rng);
-    expect(state.swells[0].x).toBeLessThanOrEqual(0);
-    expect(rowPath(state, row, 1000).end).toBeGreaterThanOrEqual(1000);
-    expect(state.swells.length).toBeLessThan(20);
+  it("lets spray fly forward, fall under gravity and disappear", () => {
+    const spray = []; spawnSpray(spray, 10, 5, 15, seeded(1));
+    expect(spray.length).toBeGreaterThan(0);
+    const x0 = spray[0].x; stepSpray(spray, 0.1, 30);
+    expect(spray[0].x).toBeGreaterThan(x0);
+    for (let i = 0; i < 40; i++) stepSpray(spray, 0.1, 30);
+    expect(spray.length).toBe(0);
   });
 });
