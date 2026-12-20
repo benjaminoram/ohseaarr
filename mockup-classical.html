@@ -148,6 +148,7 @@ h1{font-size:21px;font-weight:600;letter-spacing:.04em;font-variant:small-caps}
 h1 img{width:36px;height:36px;border-radius:9px}
 h1{gap:12px}
 .ver{margin-left:auto;font-size:13px}
+.titlebar{--sbw:0px;padding-left:max(16px,env(titlebar-area-x,0px),calc((100% - var(--sbw) - 1100px)/2));padding-right:calc(var(--sbw) + max(16px,(100% - var(--sbw) - 1100px)/2))}
 .ver{font-style:italic;letter-spacing:0;font-variant:normal}
 .pal,.file{background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .pal{padding:22px 26px 24px}
@@ -1351,5 +1352,6 @@ $("go").addEventListener("click", async () => {
 });
 
 </script>
+<script>(function(){var s=document.querySelector('.scroll'),t=document.querySelector('.titlebar');function f(){t.style.setProperty('--sbw',(s.offsetWidth-s.clientWidth)+'px')}f();addEventListener('resize',f);new ResizeObserver(f).observe(s)})()</script>
 </body>
 </html>
