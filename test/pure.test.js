@@ -1,0 +1,91 @@
+import { describe, it, expect } from "vitest";
+import { editDistance, similarity, vote } from "../js/ocr/vote.js";
+import { findDate } from "../js/text/dates.js";
+import { keywordTitle, extractiveSummary } from "../js/text/keywords.js";
+import { composeName, safeName, nameParts, downloadName } from "../js/naming.js";
+import { toWinAnsi } from "../js/pdf/build.js";
+import { formatSize } from "../js/format.js";
+
+describe("vote", () => {
+  it("measures edit distance and similarity", () => {
+    expect(editDistance("kitten", "sitting")).toBe(3);
+    expect(similarity("Hello, World", "hello world")).toBe(1);
+  });
+  it("agrees when two readers match, preferring a confident Tesseract reading", () => {
+    const r = vote([{ src: "Tesseract", text: "Total 100", conf: 80 }, { src: "TrOCR small", text: "total 100" }]);
+    expect(r).toMatchObject({ agreed: true, text: "Total 100" });
+  });
+  it("reports disagreement and picks the medoid", () => {
+    const r = vote([{ src: "Tesseract", text: "abc", conf: 20 }, { src: "TrOCR small", text: "xyz qrs" }, { src: "TrOCR base", text: "abd" }]);
+    expect(r.agreed).toBe(false);
+    expect(r.text).toBe("abc");
+  });
+  it("handles no and single readings", () => {
+    expect(vote([{ src: "a", text: "" }]).how).toBe("no reading");
+    expect(vote([{ src: "a", text: "only" }]).how).toBe("single reader");
+  });
+});
+
+describe("findDate", () => {
+  it("reads ISO, named and numeric dates", () => {
+    expect(findDate("on 2024-03-14 we", true)).toBe("2024-03-14");
+    expect(findDate("14 March 2024", true)).toBe("2024-03-14");
+    expect(findDate("March 14th, 2024", true)).toBe("2024-03-14");
+  });
+  it("follows the day/month preference for ambiguous numeric dates", () => {
+    expect(findDate("03/04/2024", true)).toBe("2024-04-03");
+    expect(findDate("03/04/2024", false)).toBe("2024-03-04");
+    expect(findDate("25/04/2024", false)).toBe("2024-04-25");
+  });
+  it("returns an empty string when there is no date", () => {
+    expect(findDate("nothing here", true)).toBe("");
+  });
+});
+
+describe("keywords", () => {
+  const text = "Harbor Supply invoice. Harbor Supply requests payment of the invoice amount. Payment is due soon.";
+  it("builds a short title from the most important words", () => {
+    const t = keywordTitle(text, 3).split(" ");
+    expect(t).toHaveLength(3);
+    expect(t).toContain("Harbor");
+  });
+  it("summarises extractively", () => {
+    expect(extractiveSummary(text).length).toBeGreaterThan(0);
+  });
+});
+
+describe("naming", () => {
+  it("strips unsafe characters", () => {
+    expect(safeName("../a/b:c*.pdf")).toBe("abc.pdf");
+  });
+  it("composes a name from the enabled parts", () => {
+    const file = { name: "Scan.pdf", date: "2024-03-14", titlePhrase: "Invoice Harbor Supply", pageCount: 2 };
+    expect(composeName(file, " - ")).toBe("2024-03-14 - Invoice Harbor Supply");
+    expect(composeName(file, "_")).toBe("2024-03-14_Invoice_Harbor_Supply");
+    nameParts.find(p => p.id === "pages").on = true;
+    expect(composeName(file, " - ")).toBe("2024-03-14 - Invoice Harbor Supply - 2 pages");
+    nameParts.find(p => p.id === "pages").on = false;
+  });
+  it("names compress-only files and falls back to the original name", () => {
+    expect(composeName({ name: "a.pdf", ocrSkipped: true }, " - ")).toBe("a compressed");
+  });
+  it("uses the edited name for downloads", () => {
+    expect(downloadName({ name: "x.pdf", exportName: "My file" })).toBe("My file.pdf");
+    expect(downloadName({ name: "x.pdf" })).toBe("x searchable.pdf");
+  });
+});
+
+describe("toWinAnsi", () => {
+  const font = { encodeText: ch => { if (ch.charCodeAt(0) > 255) throw new Error("unsupported"); } };
+  it("replaces typographic characters and strips unsupported accents", () => {
+    expect(toWinAnsi("\u201cquoted\u201d \u2013 ok", font)).toBe('"quoted" - ok');
+    expect(toWinAnsi("\u0105", font)).toBe("a");
+  });
+});
+
+describe("formatSize", () => {
+  it("formats KB and MB", () => {
+    expect(formatSize(2048)).toBe("2 KB");
+    expect(formatSize(3 * 1048576)).toBe("3.0 MB");
+  });
+});
