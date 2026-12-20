@@ -39,29 +39,35 @@ function toggleTile(i) { nameParts[i].on = !nameParts[i].on; renderTiles(i); onC
 export function initTiles(changed) {
   onChange = changed;
   const box = $("tiles");
-  let drag = null;   // { tile, from, to, startX, moved, rects, pointerId }
+  let drag = null;   // { tile, from, to, vertical, canMove, start, moved, rects, pointerId }
 
   box.addEventListener("pointerdown", e => {
     const tile = e.target.closest(".tile"); if (!tile || e.target.closest("input") || e.button > 0) return;
-    drag = { tile, from: +tile.dataset.i, to: +tile.dataset.i, startX: e.clientX, moved: false, rects: [...box.children].map(c => c.getBoundingClientRect()), pointerId: e.pointerId };
+    // The tiles sit in a row, or in a column on a narrow screen. On a touchscreen a swipe on the tile scrolls the page,
+    // so only its grip starts a drag there; a tap anywhere on it still toggles it.
+    const vertical = getComputedStyle(box).flexDirection === "column";
+    const canMove = e.pointerType !== "touch" || !!e.target.closest(".grip");
+    drag = { tile, from: +tile.dataset.i, to: +tile.dataset.i, vertical, canMove, start: vertical ? e.clientY : e.clientX, moved: false, rects: [...box.children].map(c => c.getBoundingClientRect()), pointerId: e.pointerId };
     try { tile.setPointerCapture(e.pointerId); } catch { /* capture is optional */ }
   });
   box.addEventListener("pointermove", e => {
-    if (!drag) return;
-    const dx = e.clientX - drag.startX;
-    if (!drag.moved && Math.abs(dx) < DRAG_START_PX) return;
+    if (!drag || !drag.canMove) return;
+    const v = drag.vertical, d = (v ? e.clientY : e.clientX) - drag.start;
+    if (!drag.moved && Math.abs(d) < DRAG_START_PX) return;
     if (!drag.moved) { drag.moved = true; drag.tile.classList.add("drag"); box.classList.add("dragging"); }
-    drag.tile.style.transform = `translateX(${dx}px)`;
-    const me = drag.rects[drag.from], centre = me.left + me.width / 2 + dx;
+    const translate = n => (v ? `translateY(${n}px)` : `translateX(${n}px)`);
+    drag.tile.style.transform = translate(d);
+    const lo = r => (v ? r.top : r.left), size = r => (v ? r.height : r.width), hi = r => lo(r) + size(r);
+    const me = drag.rects[drag.from], centre = lo(me) + size(me) / 2 + d;
     let to = drag.from;
-    drag.rects.forEach((r, j) => { const c = r.left + r.width / 2; if (j < drag.from && centre < c) to = Math.min(to, j); if (j > drag.from && centre > c) to = Math.max(to, j); });
-    const gap = drag.rects.length > 1 ? Math.max(0, drag.rects[1].left - drag.rects[0].right) : 6, shift = me.width + gap;
+    drag.rects.forEach((r, j) => { const c = lo(r) + size(r) / 2; if (j < drag.from && centre < c) to = Math.min(to, j); if (j > drag.from && centre > c) to = Math.max(to, j); });
+    const gap = drag.rects.length > 1 ? Math.max(0, lo(drag.rects[1]) - hi(drag.rects[0])) : 6, shift = size(me) + gap;
     [...box.children].forEach((c, j) => {
       if (j === drag.from) return;
       let s = 0;
       if (drag.from < to && j > drag.from && j <= to) s = -shift;
       if (drag.from > to && j < drag.from && j >= to) s = shift;
-      c.style.transform = s ? `translateX(${s}px)` : "";
+      c.style.transform = s ? translate(s) : "";
     });
     drag.to = to;
   });
@@ -81,6 +87,8 @@ export function initTiles(changed) {
     if (e.key === " " || e.key === "Enter") { e.preventDefault(); toggleTile(i); }
     else if (e.altKey && e.key === "ArrowLeft" && i > 0) { e.preventDefault(); moveTile(i, i - 1); }
     else if (e.altKey && e.key === "ArrowRight" && i < nameParts.length - 1) { e.preventDefault(); moveTile(i, i + 1); }
+    else if (e.altKey && e.key === "ArrowUp" && i > 0) { e.preventDefault(); moveTile(i, i - 1); }
+    else if (e.altKey && e.key === "ArrowDown" && i < nameParts.length - 1) { e.preventDefault(); moveTile(i, i + 1); }
     else if (e.key === "ArrowLeft" && i > 0) box.children[i - 1].focus();
     else if (e.key === "ArrowRight" && i < nameParts.length - 1) box.children[i + 1].focus();
   });
