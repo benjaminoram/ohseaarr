@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#26803f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<title>Scan OCR to Searchable PDF (local handwriting models)</title>
+<style>
+:root{--bg:#cfd4dd;--panel:#eef0f4;--ink:#1c2433;--mute:#667085;--line:#c5cbd6;--acc:#26803f;--accbg:#dde8e0;--warn:#b45309;--warnbg:#fbeedd;--bad:#b42318;color-scheme:light}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
+.app{max-width:1040px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:10px}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
+h1{font-size:16px;margin:0}
+.top .sub{color:#445}
+.pal{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
+.hd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 2px 2px}
+summary.disc{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding:3px 0;user-select:none}
+summary.disc::-webkit-details-marker{display:none}
+summary.disc::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s;flex:none;margin:0 4px 0 2px}
+details[open]>summary.disc::before{transform:rotate(45deg)}
+summary.disc:hover{color:var(--ink)}
+.ctxbody{margin:2px 0 8px 17px;color:#445;font-size:12px;max-width:74ch}
+.ctxbody p{margin:0 0 6px}
+.ctl,select.ctl,input.ctl{height:24px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);font:inherit;padding:0 7px}
+select.ctl{padding-right:4px}
+.btn{height:24px;border:1px solid var(--line);border-radius:5px;background:#e4e7ee;color:var(--ink);padding:0 11px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn:hover{background:#d9dde7}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+.btn.pri:hover{background:#1f6d36}
+.btn:disabled{opacity:.4;cursor:default;pointer-events:none}
+.btn[hidden]{display:none}
+.seg{display:inline-flex}
+.seg button{height:24px;border:1px solid var(--line);background:#fff;padding:0 9px;font:inherit;cursor:pointer;margin-left:-1px;color:var(--ink)}
+.seg button:first-child{border-radius:5px 0 0 5px;margin-left:0}
+.seg button:last-child{border-radius:0 5px 5px 0}
+.seg button.s{background:var(--acc);color:#fff;border-color:var(--acc);position:relative}
+.ico{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#drop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border:1.5px dashed #aab2c2;border-radius:6px;padding:16px 12px;text-align:center;background:#fff;cursor:pointer;color:#334}
+#drop.over{border-color:var(--acc);background:var(--accbg)}
+#drop b{font-weight:600}
+#drop span{color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mute)}
+.fld .ctl{width:100%}
+.fld.inline{flex-direction:row;align-items:center;gap:7px;font-size:12px;color:var(--ink)}
+.fld.inline input{margin:0}
+.fld output{color:var(--ink);font-weight:600}
+.sub-h{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:10px 0 4px 2px}
+.tiles{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;touch-action:pan-y}
+.tile{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#334;cursor:grab;user-select:none;white-space:nowrap;flex:none;transition:transform .12s;outline-offset:2px}
+.tile .grip{display:flex;color:#98a1b3}
+.tile.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.tile.on .grip{color:#bfe0c8}
+.tile.drag{transition:none;z-index:5;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:grabbing}
+.tile input[type=number]{width:42px;height:20px;border:1px solid var(--line);border-radius:4px;padding:0 3px;font:inherit;text-align:center;color:var(--ink)}
+.tiles.dragging .tile:not(.drag){pointer-events:none}
+#preview{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#fff;border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin-top:6px;color:#334}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#status{color:#334;min-height:1.4em;margin-top:6px;font-size:12px}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
+.fhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
+.fname{font-weight:600;word-break:break-all}
+.meta{color:var(--mute);font-size:12px}
+.meta.err{color:var(--bad)}
+.fact{display:flex;gap:6px;flex-wrap:wrap}
+.bar{height:4px;background:#d8dce5;border-radius:2px;margin:8px 0 2px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--acc)}
+.summ{font-size:12px;margin:8px 0 4px;color:#334}
+.namebox{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:6px 0 8px}
+.namebox input{flex:1;min-width:0}
+.chk{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.chkh .ttl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em}
+.badge{margin-left:6px;font-size:11px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:0 8px}
+.badge.w{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.ckbar{display:flex;gap:6px 16px;flex-wrap:wrap;align-items:center;margin:4px 0 8px}
+.ckbar .lbl{font-size:11px;color:var(--mute);margin-right:5px}
+.ckbar label{display:flex;gap:5px;align-items:center;font-size:12px}
+.ckgrid{display:grid;grid-template-columns:270px minmax(0,1fr);gap:10px}
+@media (max-width:760px){.ckgrid{grid-template-columns:1fr}}
+.list{position:relative;height:340px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:5px;contain:strict}
+.list:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.spacer{position:relative}
+.lrow{position:absolute;left:0;right:0;height:38px;display:flex;align-items:center;gap:7px;padding:0 8px;cursor:pointer;border-bottom:1px solid #eef0f4}
+.lrow:hover{background:#f4f6f9}
+.lrow.sel{background:var(--accbg);box-shadow:inset 2px 0 0 var(--acc)}
+.lrow img{height:22px;width:64px;object-fit:contain;object-position:left;background:#fff;border:1px solid var(--line);border-radius:3px;flex:none}
+.lrow .txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.lrow .pg{font-size:10px;color:var(--mute);flex:none}
+.dot{width:7px;height:7px;border-radius:50%;flex:none}
+.dot.w{background:var(--warn)}
+.dot.k{background:var(--acc)}
+.nothing{padding:14px;color:var(--mute);font-size:12px}
+.detail{background:#fff;border:1px solid var(--line);border-radius:5px;padding:10px 12px;min-width:0;display:flex;flex-direction:column;gap:8px}
+.detail[hidden],.empty[hidden]{display:none}
+.empty{background:#fff;border:1px solid var(--line);border-radius:5px;padding:20px;color:var(--mute);text-align:center}
+.dmeta{display:flex;gap:8px;align-items:center;font-size:11px;color:var(--mute)}
+.tag{font-size:11px;padding:0 7px;border-radius:9px;border:1px solid var(--line)}
+.tag.w{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
+.tag.k{color:var(--acc);border-color:var(--acc);background:var(--accbg)}
+.ctxwrap{position:relative;display:inline-block;max-width:100%;border:1px solid var(--line);border-radius:4px;overflow:hidden;background:#fff;cursor:crosshair;align-self:flex-start;line-height:0}
+.ctxwrap canvas{display:block}
+.loupe{position:absolute;display:none;border-radius:50%;border:2px solid var(--acc);box-shadow:0 4px 14px rgba(0,0,0,.35);pointer-events:none;background:#fff}
+.hintline{font-size:11px;color:var(--mute);margin-top:-4px}
+.ctxtext{font:12px/1.5 ui-monospace,Menlo,Consolas,monospace;color:#8a93a6;white-space:pre-wrap;word-break:break-word;margin:0}
+.ctxtext:empty{display:none}
+.big{width:100%;height:32px;font-size:14px;border:1.5px solid var(--acc);border-radius:5px;padding:0 9px;color:var(--ink);background:#fff}
+.big:focus{outline:2px solid var(--accbg);outline-offset:0}
+.chips{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+.chips .lbl{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute)}
+.chip{height:24px;max-width:100%;border:1px solid var(--line);border-radius:5px;background:#f6f7fa;padding:0 8px;font:inherit;cursor:pointer;display:inline-flex;gap:6px;align-items:center;overflow:hidden}
+.chip:hover{border-color:#8b94a8}
+.chip b{font-size:10px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.kbd{font-size:11px;color:var(--mute);margin-left:6px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.5h5l3 3v10H4z"/><path d="M9 1.5v3h3"/></symbol>
+<symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1"/><path d="M2.5 6.5h11M5.5 2v3M10.5 2v3"/></symbol>
+<symbol id="i-text" viewBox="0 0 16 16"><path d="M2.5 4h11M2.5 8h11M2.5 12h7"/></symbol>
+<symbol id="i-pages" viewBox="0 0 16 16"><rect x="3.5" y="2.5" width="8" height="10" rx="1"/><path d="M5.500 14.500h8v-10"/></symbol>
+<symbol id="i-up" viewBox="0 0 16 16"><path d="M8 11V3M4.500 6.500 8 3l3.500 3.500M3 13.500h10"/></symbol>
+<symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
+</defs></svg>
+<main class="app">
+<header class="top"><h1>Scan to searchable PDF</h1><span class="sub">Local OCR, handwriting models and a review step. Nothing leaves this tab unless you add a Claude key.</span><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
+
+<section class="pal" id="s-files">
+  <div class="hd">1 · Files</div>
+  <details><summary class="disc">About this step</summary><div class="ctxbody">
+    <p>Drop one or more scanned PDFs. They are read in this browser and are not uploaded anywhere.</p>
+    <p>Each output keeps your original scan exactly as it was and adds an invisible text layer on top, so the PDF looks the same but can be searched and copied.</p>
+  </div></details>
+  <label id="drop" for="fileinput">
+    <svg class="ico"><use href="#i-up"/></svg><b>Drop scanned PDFs here, or click to choose</b><span>several at once is fine</span>
+    <input id="fileinput" type="file" accept="application/pdf,.pdf" multiple hidden>
+  </label>
+</section>
+
+<section class="pal" id="s-readers">
+  <div class="hd">2 · Readers</div>
+  <details><summary class="disc">About the readers</summary><div class="ctxbody">
+    <p>Tesseract reads typed text and reports a confidence for every line. Lines below the doubt level, plus handwriting that Tesseract never detected, are cropped and read by a TrOCR handwriting model.</p>
+    <p>If the readers disagree, the larger TrOCR base model reads the line, then optionally a small vision-language model. The reading most readers agree on wins. Lines nobody agrees on are flagged for you in the check panel.</p>
+    <p>With a Claude key, only flagged lines are cropped and sent to Claude together with the candidate readings and the neighbouring lines. With no key, nothing is sent anywhere.</p>
+    <p>Settings are saved in this browser and restored on reload. The Claude key is saved only if you tick "Remember the key on this device", and it is then stored unencrypted in this browser, so leave it off on a shared computer.</p>
+    <p>Models download from the Hugging Face hub on first use and are then cached by your browser. For the cache to persist, serve this file from a local address such as http://localhost rather than opening it straight from disk.</p>
+  </div></details>
+  <div class="fields">
+    <label class="fld">Doubt a typed line below <span><input id="thr" type="range" min="40" max="95" value="80" style="vertical-align:middle;accent-color:var(--acc)"> <output id="thrv">80</output>%</span></label>
+    <label class="fld">First-pass handwriting model
+      <select id="m1" class="ctl"><option value="Xenova/trocr-small-handwritten">TrOCR small (faster)</option><option value="Xenova/trocr-base-handwritten">TrOCR base (more accurate)</option></select>
+    </label>
+    <label class="fld">Vision-language model
+      <select id="vlmid" class="ctl"><option value="HuggingFaceTB/SmolVLM-256M-Instruct">SmolVLM 256M (smallest download)</option><option value="HuggingFaceTB/SmolVLM-500M-Instruct">SmolVLM 500M (better, larger)</option></select>
+    </label>
+    <label class="fld">Claude API key (optional, this tab only)
+      <input id="apikey" class="ctl" type="password" autocomplete="off" placeholder="sk-ant-...">
+    </label>
+    <label class="fld">Claude model
+      <input id="cmodel" class="ctl" type="text" value="claude-sonnet-5-5">
+    </label>
+    <label class="fld inline"><input id="rememberKey" type="checkbox"> Remember the key on this device</label>
+  </div>
+  <div class="row" style="margin-top:8px;gap:6px 18px">
+    <label class="fld inline"><input id="useBase" type="checkbox" checked> Ask the larger TrOCR model when readers disagree</label>
+    <label class="fld inline"><input id="vlm" type="checkbox"> Add the vision model as another reader</label>
+    <label class="fld inline"><input id="detect" type="checkbox" checked> Look for handwriting Tesseract missed</label>
+    <label class="fld inline"><input id="enh" type="checkbox" checked> Boost contrast for Tesseract</label>
+    <label class="fld inline"><input id="gpu" type="checkbox"> Try WebGPU (experimental)</label>
+  </div>
+</section>
+
+<section class="pal" id="s-names">
+  <div class="hd">3 · Output file names</div>
+  <details><summary class="disc">About file names</summary><div class="ctxbody">
+    <p>Click a tile to include or leave out that part. Drag a tile left or right to change the order. With the keyboard, focus a tile and press Space to toggle, or Alt with the arrow keys to move it.</p>
+    <p>The date is the first date found in the text, written as YYYY-MM-DD. Numeric dates such as 03/04/2024 follow the day or month order you choose below. If no date is found the name uses "undated".</p>
+    <p>The summary is made when OCR finishes. The keyword summary is instant and stays on your machine. The local language model is better but needs a one-time download. Claude gives the best result but sends the extracted text to Claude. Changing the word count or engine needs Apply, because summaries are rebuilt. Order, ticks and separator update instantly.</p>
+    <p>Names are limited to letters, digits, spaces and . _ - and you can type over any single file's name in its card.</p>
+  </div></details>
+  <div class="tiles" id="tiles" role="list" aria-label="File name parts, drag to reorder"></div>
+  <div class="fields" style="margin-top:6px">
+    <label class="fld">Separator
+      <select id="sep" class="ctl"><option value=" - ">space dash space ( - )</option><option value="_">underscore (_)</option><option value="-">dash (-)</option></select>
+    </label>
+    <label class="fld">Numeric dates mean
+      <select id="dmy" class="ctl"><option value="dmy">day / month / year</option><option value="mdy">month / day / year</option></select>
+    </label>
+    <label class="fld">Summary engine
+      <select id="engine" class="ctl">
+        <option value="heur">Local keyword summary (instant)</option>
+        <option value="llm">Local language model (one-time download)</option>
+        <option value="claude">Claude (sends the extracted text)</option>
+      </select>
+    </label>
+  </div>
+  <div id="preview" aria-live="polite"></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="applynames" type="button">Apply to finished files</button></div>
+</section>
+
+<section class="pal" id="s-run">
+  <div class="hd">4 · Run</div>
+  <details><summary class="disc">About running</summary><div class="ctxbody">
+    <p>Files are processed one after another. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
+  </div></details>
+  <div class="row">
+    <button class="btn pri" id="go" disabled>Make searchable</button>
+    <button class="btn" id="stop" hidden>Stop</button>
+    <button class="btn" id="zip" hidden>Download all (.zip)</button>
+    <button class="btn" id="resetset" type="button" style="margin-left:auto">Reset saved settings</button>
+  </div>
+  <div id="status" role="status" aria-live="polite"></div>
+</section>
+
+<div id="results" style="display:grid;gap:10px"></div>
+</main>
+
+<script>
+/* app install and offline: kept separate so it works even if a library fails to load */
+(() => {
+  const g = id => document.getElementById(id), note = g("pwanote");
+  if (location.protocol === "file:") {
+    note.textContent = "Opened from a file. To install this as an app and keep the libraries and models available offline, serve the folder from http://localhost or host it over https (see README).";
+    note.hidden = false;
+  } else if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service worker not registered", e));
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  let dip = null;
+  addEventListener("beforeinstallprompt", e => { e.preventDefault(); dip = e; g("install").hidden = false; });
+  g("install").addEventListener("click", async () => { if (!dip) return; dip.prompt(); try { await dip.userChoice; } catch (e) {} dip = null; g("install").hidden = true; });
+  addEventListener("appinstalled", () => { g("install").hidden = true; });
+})();
+</script>
+<script src="https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const ico = id => `<svg class="ico"><use href="#${id}"/></svg>`;
+const TRANSFORMERS_URL = "https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1";
+const BASE_MODEL = "Xenova/trocr-base-handwritten";
+const CLAUDE_BATCH = 5, MAX_CLAUDE_LINES = 150;
+
+const files = [];
+let running = false, cancelled = false;
+let tessWorker = null, tessError = null;
+let tf = null;                 // transformers.js module
+const pipes = {};              // model id -> pipeline
+
+pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
+
+const SKEY = "ocr-pdf-settings-v1";
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(SKEY) || "{}") || {}; } catch (e) { saved = {}; }
+const setStatus = t => { $("status").textContent = t; };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+$("thr").addEventListener("input", () => { $("thrv").textContent = $("thr").value; });
+
+/* ---------- files and cards ---------- */
+const drop = $("drop");
+["dragenter", "dragover"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach(e => drop.addEventListener(e, ev => { ev.preventDefault(); drop.classList.remove("over"); }));
+drop.addEventListener("drop", ev => addFiles(ev.dataTransfer.files));
+$("fileinput").addEventListener("change", ev => { addFiles(ev.target.files); ev.target.value = ""; });
+async function addFiles(list) {
+  for (const f of list) {
+    if (!/\.pdf$/i.test(f.name) && f.type !== "application/pdf") continue;
+    const rec = { name: f.name, bytes: await f.arrayBuffer(), status: "queued", pct: 0, msg: "Waiting", reviews: [], pages: [], pageImgs: {} };
+    files.push(rec); createCard(rec);
+  }
+  updateGo();
+}
+const outName = f => (safeName((f.exportName || f.name.replace(/\.pdf$/i, "") + " searchable").replace(/\.pdf$/i, "")) || "scan") + ".pdf";
+function download(name, blob) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+$("zip").addEventListener("click", async () => {
+  const z = new JSZip(), used = new Set();
+  for (const f of files) if (f.out) {
+    let nm = outName(f), k = 2; const stem = nm.replace(/\.pdf$/, "");
+    while (used.has(nm.toLowerCase())) nm = `${stem} ${k++}.pdf`;
+    used.add(nm.toLowerCase()); z.file(nm, f.out);
+  }
+  download("searchable-pdfs.zip", await z.generateAsync({ type: "blob" }));
+});
+$("stop").addEventListener("click", () => { cancelled = true; setStatus("Stopping after the current step..."); });
+
+function createCard(f) {
+  const art = h("article", "file");
+  art.innerHTML = `<div class="fhead"><div><div class="fname"></div><div class="meta"></div></div><div class="fact"></div></div>
+    <div class="bar" hidden><i></i></div>
+    <div class="fbody" hidden><div class="summ"></div>
+      <div class="namebox"><span>Save as</span><input class="ctl" type="text" aria-label="Export file name"><span>.pdf</span></div>
+      <div class="chkhost"></div></div>`;
+  const q = s => art.querySelector(s);
+  const dl = h("button", "btn pri", "Download PDF"); dl.type = "button"; dl.hidden = true;
+  const rb = h("button", "btn", "Rebuild PDF with my edits"); rb.type = "button"; rb.hidden = true; rb.disabled = true;
+  q(".fact").append(rb, dl);
+  f.e = { root: art, meta: q(".meta"), bar: q(".bar"), fill: q(".bar i"), body: q(".fbody"), summ: q(".summ"), nameInput: q(".namebox input"), chk: q(".chkhost"), dl, rb };
+  q(".fname").textContent = f.name;
+  f.nameInput = f.e.nameInput;
+  f.e.nameInput.addEventListener("input", () => { f.exportName = f.e.nameInput.value; f.nameEdited = true; });
+  dl.addEventListener("click", () => download(outName(f), new Blob([f.out], { type: "application/pdf" })));
+  rb.addEventListener("click", async () => {
+    rb.disabled = true; rb.textContent = "Rebuilding...";
+    try { f.out = await buildPdf(f); f.dirty = false; await analyse(f); refreshNames(false); rb.textContent = "Rebuilt, download again"; syncCard(f); }
+    catch (e) { rb.textContent = "Rebuild failed: " + e.message; rb.disabled = false; }
+  });
+  $("results").append(art);
+  syncCard(f);
+}
+function syncCard(f) {
+  const e = f.e; if (!e) return;
+  e.meta.textContent = f.msg; e.meta.className = "meta" + (f.status === "error" ? " err" : "");
+  e.bar.hidden = !(f.status === "working"); e.fill.style.width = Math.round(f.pct * 100) + "%";
+  e.dl.hidden = e.rb.hidden = !f.out;
+  if (f.dirty) { e.rb.disabled = false; if (e.rb.textContent.startsWith("Rebuilt")) e.rb.textContent = "Rebuild PDF with my edits"; }
+  e.body.hidden = !f.out;
+  e.summ.textContent = f.summary ? "Summary: " + f.summary : "";
+  if (document.activeElement !== e.nameInput) e.nameInput.value = f.exportName || "";
+  updateGo();
+}
+function setProg(f, pct, msg) { f.pct = pct; f.msg = msg; f.e.fill.style.width = Math.round(pct * 100) + "%"; f.e.meta.textContent = msg; f.e.bar.hidden = false; }
+function updateGo() {
+  $("go").disabled = running || !files.some(f => f.status === "queued" || f.status === "error");
+  $("zip").hidden = files.filter(f => f.out).length < 2;
+}
+
+
+/* ---------- image helpers ---------- */
+async function renderPage(pdf, n) {
+  const page = await pdf.getPage(n);
+  const v1 = page.getViewport({ scale: 1 });
+  const scale = Math.min(3, 3200 / Math.max(v1.width, v1.height));
+  const vp = page.getViewport({ scale });
+  const c = document.createElement("canvas"); c.width = Math.ceil(vp.width); c.height = Math.ceil(vp.height);
+  const ctx = c.getContext("2d"); ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: ctx, viewport: vp }).promise;
+  return c;
+}
+function enhance(c) {
+  const o = document.createElement("canvas"); o.width = c.width; o.height = c.height;
+  const x = o.getContext("2d"); x.filter = "grayscale(1) contrast(1.35) brightness(1.05)"; x.drawImage(c, 0, 0);
+  return o;
+}
+const toBlob = (c, q = 0.9) => new Promise(r => c.toBlob(r, "image/jpeg", q));
+function cropCanvas(c, b, padFrac = 0.3) {
+  const h = b.y1 - b.y0, padY = Math.max(5, h * padFrac), padX = Math.max(8, h * 0.3);
+  const sx = Math.max(0, Math.floor(b.x0 - padX)), sy = Math.max(0, Math.floor(b.y0 - padY));
+  const sw = Math.max(1, Math.min(c.width - sx, Math.ceil(b.x1 - b.x0 + padX * 2)));
+  const sh = Math.max(1, Math.min(c.height - sy, Math.ceil(h + padY * 2)));
+  const o = document.createElement("canvas"); o.width = sw; o.height = sh;
+  const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, sw, sh);
+  x.drawImage(c, sx, sy, sw, sh, 0, 0, sw, sh);
+  return o;
+}
+/* TrOCR squeezes its input to a square, so very wide lines are cut into chunks at quiet columns. */
+function chunkLine(c) {
+  const aspect = c.width / c.height;
+  if (aspect <= 9) return [c];
+  const k = Math.ceil(aspect / 7);
+  const x = c.getContext("2d", { willReadFrequently: true });
+  const d = x.getImageData(0, 0, c.width, c.height).data;
+  const col = new Float32Array(c.width);
+  for (let yy = 0; yy < c.height; yy++) for (let xx = 0; xx < c.width; xx++) { const i = (yy * c.width + xx) * 4; col[xx] += 255 - (d[i] * .299 + d[i + 1] * .587 + d[i + 2] * .114); }
+  const cuts = [0];
+  for (let i = 1; i < k; i++) {
+    const ideal = Math.round(c.width * i / k), r = Math.round(c.width / k / 4);
+    let best = ideal, bv = Infinity;
+    for (let xx = Math.max(cuts[cuts.length - 1] + 10, ideal - r); xx < Math.min(c.width - 10, ideal + r); xx++) if (col[xx] < bv) { bv = col[xx]; best = xx; }
+    cuts.push(best);
+  }
+  cuts.push(c.width);
+  const out = [];
+  for (let i = 0; i < cuts.length - 1; i++) {
+    const w = cuts[i + 1] - cuts[i]; if (w < 6) continue;
+    const o = document.createElement("canvas"); o.width = w; o.height = c.height;
+    o.getContext("2d").drawImage(c, cuts[i], 0, w, c.height, 0, 0, w, c.height); out.push(o);
+  }
+  return out;
+}
+
+/* ---------- Tesseract ---------- */
+async function getTess() {
+  if (tessWorker || tessError) return tessWorker;
+  try {
+    tessWorker = await Tesseract.createWorker("eng", 1, { logger: m => { if (m.status && m.status !== "recognizing text") setStatus("Tesseract: " + m.status + "..."); } });
+  } catch (e) { tessError = e; console.error(e); }
+  return tessWorker;
+}
+function extractLines(data) {
+  let lines = data.lines;
+  if (!lines && data.blocks) { lines = []; for (const b of data.blocks) for (const p of b.paragraphs || []) for (const l of p.lines || []) lines.push(l); }
+  return (lines || []).map(l => ({
+    text: (l.text || "").replace(/\s+/g, " ").trim(), conf: l.confidence, bbox: l.bbox,
+    minWord: Math.min(100, ...(l.words || []).filter(w => (w.text || "").trim().length > 1).map(w => w.confidence))
+  })).filter(l => l.text && l.bbox);
+}
+function isDoubtful(l, thr) {
+  const junk = (l.text.match(/[^A-Za-z0-9\s.,;:'"()\-]/g) || []).length / l.text.length;
+  return l.conf < thr || l.minWord < thr * 0.5 || junk > 0.3;
+}
+
+/* ---------- Finding handwriting that Tesseract skipped ---------- */
+function findInkRegions(canvas, masks) {
+  const W = 1000, k = W / canvas.width, H = Math.max(1, Math.round(canvas.height * k));
+  const o = document.createElement("canvas"); o.width = W; o.height = H;
+  const x = o.getContext("2d", { willReadFrequently: true }); x.fillStyle = "#fff"; x.fillRect(0, 0, W, H); x.drawImage(canvas, 0, 0, W, H);
+  const d = x.getImageData(0, 0, W, H).data, N = W * H, g = new Uint8Array(N), hist = new Uint32Array(256);
+  for (let i = 0; i < N; i++) { const v = (d[i * 4] * .299 + d[i * 4 + 1] * .587 + d[i * 4 + 2] * .114) | 0; g[i] = v; hist[v]++; }
+  let sum = 0; for (let t = 0; t < 256; t++) sum += t * hist[t];
+  let wB = 0, sB = 0, best = 0, thr = 128;
+  for (let t = 0; t < 256; t++) { wB += hist[t]; if (!wB) continue; const wF = N - wB; if (!wF) break; sB += t * hist[t]; const mB = sB / wB, mF = (sum - sB) / wF, v = wB * wF * (mB - mF) * (mB - mF); if (v > best) { best = v; thr = t; } }
+  thr = Math.min(thr, 175);
+  const ink = new Uint8Array(N); for (let i = 0; i < N; i++) ink[i] = g[i] < thr ? 1 : 0;
+  // remove long rules and borders
+  for (let y = 0; y < H; y++) { let s = -1; for (let xx = 0; xx <= W; xx++) { const on = xx < W && ink[y * W + xx]; if (on && s < 0) s = xx; if (!on && s >= 0) { if (xx - s > W * 0.3) ink.fill(0, y * W + s, y * W + xx); s = -1; } } }
+  for (let xx = 0; xx < W; xx++) { let s = -1; for (let y = 0; y <= H; y++) { const on = y < H && ink[y * W + xx]; if (on && s < 0) s = y; if (!on && s >= 0) { if (y - s > H * 0.2) for (let q = s; q < y; q++) ink[q * W + xx] = 0; s = -1; } } }
+  // mask what Tesseract already covers
+  for (const b of masks) { const x0 = Math.max(0, Math.floor(b.x0 * k) - 4), x1 = Math.min(W, Math.ceil(b.x1 * k) + 4), y0 = Math.max(0, Math.floor(b.y0 * k) - 3), y1 = Math.min(H, Math.ceil(b.y1 * k) + 3); for (let y = y0; y < y1; y++) ink.fill(0, y * W + x0, y * W + x1); }
+  // horizontal run smoothing joins letters and words into line blobs
+  const G = Math.round(W * 0.03), sm = new Uint8Array(ink);
+  for (let y = 0; y < H; y++) { let last = -1; for (let xx = 0; xx < W; xx++) if (ink[y * W + xx]) { if (last >= 0 && xx - last <= G) sm.fill(1, y * W + last, y * W + xx); last = xx; } }
+  // connected components
+  const seen = new Uint8Array(N), stack = new Int32Array(N), boxes = [];
+  for (let s = 0; s < N; s++) {
+    if (!sm[s] || seen[s]) continue;
+    let sp = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, area = 0, inkN = 0; stack[sp++] = s; seen[s] = 1;
+    while (sp) {
+      const p = stack[--sp], py = (p / W) | 0, px = p - py * W; area++; inkN += ink[p];
+      if (px < x0) x0 = px; if (px > x1) x1 = px; if (py < y0) y0 = py; if (py > y1) y1 = py;
+      if (px > 0 && sm[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (px < W - 1 && sm[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (py > 0 && sm[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (py < H - 1 && sm[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    const w = x1 - x0 + 1, h = y1 - y0 + 1;
+    if (inkN < 80 || w < W * 0.03 || h < 8) continue;
+    if (h <= 80) { if (area / (w * h) > 0.9 && h > 20) continue; boxes.push({ x0, y0, x1, y1 }); continue; }
+    // tall blob: split into lines at quiet rows
+    const rows = new Float32Array(h);
+    for (let y = y0; y <= y1; y++) { let c = 0; for (let xx = x0; xx <= x1; xx++) c += ink[y * W + xx]; rows[y - y0] = c; }
+    const sr = rows.map((_, i) => (rows[Math.max(0, i - 1)] + rows[i] + rows[Math.min(h - 1, i + 1)]) / 3);
+    const mx = Math.max(...sr), cut = mx * 0.12; let a = -1;
+    for (let i = 0; i <= h; i++) {
+      const on = i < h && sr[i] > cut;
+      if (on && a < 0) a = i;
+      if (!on && a >= 0) {
+        if (i - a >= 8 && i - a <= 90) {
+          let bx0 = W, bx1 = 0;
+          for (let y = y0 + a; y < y0 + i; y++) for (let xx = x0; xx <= x1; xx++) if (ink[y * W + xx]) { if (xx < bx0) bx0 = xx; if (xx > bx1) bx1 = xx; }
+          if (bx1 - bx0 > W * 0.03) boxes.push({ x0: bx0, y0: y0 + a, x1: bx1, y1: y0 + i - 1 });
+        }
+        a = -1;
+      }
+    }
+  }
+  return boxes.map(b => ({ x0: b.x0 / k, y0: b.y0 / k, x1: (b.x1 + 1) / k, y1: (b.y1 + 1) / k }));
+}
+
+/* ---------- TrOCR via transformers.js ---------- */
+async function ensureTf() {
+  if (tf) return;
+  setStatus("Loading the model runtime...");
+  tf = await import(TRANSFORMERS_URL);
+  tf.env.allowLocalModels = false;
+  try { const w = tf.env.backends.onnx.wasm; w.proxy = false; w.numThreads = 1; } catch (e) {}
+}
+let vlm = null;
+async function getVlm(id) {
+  if (vlm && vlm.id === id) return vlm;
+  await ensureTf();
+  const short = id.split("/")[1];
+  const progress = p => { if (p.status === "progress" && p.file) setStatus(`Downloading ${short}: ${p.file.split("/").pop()} ${Math.round(p.progress || 0)}%`); };
+  const processor = await tf.AutoProcessor.from_pretrained(id, { progress_callback: progress });
+  const gpuDtype = { embed_tokens: "fp16", vision_encoder: "q4", decoder_model_merged: "q4" };
+  const cpuDtype = { embed_tokens: "q8", vision_encoder: "q8", decoder_model_merged: "q8" };
+  let model = null;
+  if ($("gpu").checked && navigator.gpu) {
+    try { model = await tf.AutoModelForVision2Seq.from_pretrained(id, { dtype: gpuDtype, device: "webgpu", progress_callback: progress }); } catch (e) { console.warn("WebGPU failed for the vision model, using WASM", e); }
+  }
+  if (!model) model = await tf.AutoModelForVision2Seq.from_pretrained(id, { dtype: cpuDtype, device: "wasm", progress_callback: progress });
+  return (vlm = { id, processor, model });
+}
+async function vlmRead(id, canvas) {
+  const { processor, model } = await getVlm(id);
+  const parts = [];
+  for (const ch of chunkLine(canvas)) {
+    const blob = await toBlob(ch, 0.92), url = URL.createObjectURL(blob);
+    try {
+      const image = await tf.load_image(url);
+      const messages = [{ role: "user", content: [{ type: "image" }, { type: "text", text: "Transcribe the text in this image exactly, on a single line. Reply with only the text." }] }];
+      const prompt = processor.apply_chat_template(messages, { add_generation_prompt: true });
+      const inputs = await processor(prompt, [image], { do_image_splitting: false });
+      const ids = await model.generate({ ...inputs, max_new_tokens: 64, do_sample: false });
+      const out = processor.batch_decode(ids.slice(null, [inputs.input_ids.dims.at(-1), null]), { skip_special_tokens: true });
+      parts.push((out[0] || "").trim());
+    } finally { URL.revokeObjectURL(url); }
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+async function getPipe(model, f) {
+  if (pipes[model]) return pipes[model];
+  await ensureTf();
+  const short = model.split("/")[1];
+  const progress = p => { if (p.status === "progress" && p.file) setStatus(`Downloading ${short}: ${p.file.split("/").pop()} ${Math.round(p.progress || 0)}%`); else if (p.status === "ready") setStatus(`${short} ready`); };
+  let p = null;
+  if ($("gpu").checked && navigator.gpu) {
+    try { p = await tf.pipeline("image-to-text", model, { device: "webgpu", progress_callback: progress }); } catch (e) { console.warn("WebGPU failed, using WASM", e); }
+  }
+  if (!p) p = await tf.pipeline("image-to-text", model, { device: "wasm", progress_callback: progress });
+  return (pipes[model] = p);
+}
+async function trocr(model, canvas) {
+  const pipe = await getPipe(model);
+  const parts = [];
+  for (const ch of chunkLine(canvas)) {
+    const blob = await toBlob(ch, 0.92), url = URL.createObjectURL(blob);
+    try { const r = await pipe(url, { max_new_tokens: 48 }); parts.push((r[0]?.generated_text || "").trim()); }
+    finally { URL.revokeObjectURL(url); }
+  }
+  return parts.join(" ").replace(/\s+/g, " ").trim();
+}
+
+/* ---------- judging between readers ---------- */
+const norm = s => s.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+function lev(a, b) {
+  if (a === b) return 0; if (!a.length) return b.length; if (!b.length) return a.length;
+  let prev = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    prev = cur;
+  }
+  return prev[b.length];
+}
+function sim(a, b) { const x = norm(a), y = norm(b), m = Math.max(x.length, y.length); return m ? 1 - lev(x, y) / m : 1; }
+function vote(cands) {
+  // cands: [{src,text,conf?}]; returns {text, agreed, how}
+  const c = cands.filter(x => norm(x.text).length > 0);
+  if (!c.length) return { text: "", agreed: false, how: "no reading" };
+  if (c.length === 1) return { text: c[0].text, agreed: false, how: "single reader" };
+  let bestPair = [0, 1], bs = -1;
+  for (let i = 0; i < c.length; i++) for (let j = i + 1; j < c.length; j++) { const s = sim(c[i].text, c[j].text); if (s > bs) { bs = s; bestPair = [i, j]; } }
+  const pair = bestPair.map(i => c[i]);
+  const tess = pair.find(x => x.src === "Tesseract" && x.conf >= 50);
+  const pick = tess || pair.find(x => x.src !== "Tesseract") || pair[0];
+  if (bs >= 0.8) return { text: pick.text, agreed: true, how: "readers agree" };
+  // no agreement: medoid by total similarity
+  const tot = c.map((x, i) => c.reduce((a, y, j) => a + (i === j ? 0 : sim(x.text, y.text)), 0));
+  const mi = tot.indexOf(Math.max(...tot));
+  return { text: c[mi].text, agreed: false, how: "best of disagreeing readers" };
+}
+
+/* ---------- Claude (optional) ---------- */
+async function claudeJudge(items, key, model) {
+  const content = [];
+  const intro = `You are settling disagreements between OCR readers on scanned documents that mix typed and handwritten text and are often poor quality. Below are cropped line images in order, each with the candidate readings and the lines above and below. Read the text from the image itself; treat the candidates and neighbours only as hints about vocabulary and context, and trust the image where it clearly disagrees. Keep original spelling, punctuation and capitalisation. Do not correct the writer's mistakes or invent words. Write [?] for any word you cannot read.\nReturn only JSON: {"lines":[{"n":1,"text":"...","confidence":0.0}]}, one entry per image, confidence between 0 and 1.`;
+  content.push({ type: "text", text: intro });
+  for (let k = 0; k < items.length; k++) {
+    const it = items[k];
+    content.push({ type: "text", text: `Image ${k + 1}. Candidates: ${it.cands.map(c => `${c.src}: "${c.text}"`).join("; ")}. Line above: "${it.above}". Line below: "${it.below}".` });
+    content.push({ type: "image", source: { type: "base64", media_type: "image/jpeg", data: it.crop.toDataURL("image/jpeg", 0.9).split(",")[1] } });
+  }
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model, max_tokens: 1500, messages: [{ role: "user", content }] })
+  });
+  if (res.status === 429) { await sleep(8000); return claudeJudge(items, key, model); }
+  if (!res.ok) throw new Error("Claude API " + res.status + ": " + (await res.text()).slice(0, 200));
+  const j = await res.json();
+  const txt = (j.content || []).map(c => c.text || "").join("");
+  const a = txt.indexOf("{"), b = txt.lastIndexOf("}");
+  return JSON.parse(txt.slice(a, b + 1)).lines || [];
+}
+
+/* ---------- PDF output ---------- */
+function toWinAnsi(s, font) {
+  const map = { "\u2019": "'", "\u2018": "'", "\u201c": '"', "\u201d": '"', "\u2013": "-", "\u2014": "-", "\u2026": "...", "\u00a0": " ", "\u2022": "*" };
+  let out = "";
+  for (const ch of s.replace(/[\u2019\u2018\u201c\u201d\u2013\u2014\u2026\u00a0\u2022]/g, c => map[c])) {
+    try { font.encodeText(ch); out += ch; continue; } catch (e) {}
+    const d = ch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    try { font.encodeText(d); out += d; } catch (e) { out += "?"; }
+  }
+  return out;
+}
+async function buildPdf(f) {
+  const doc = await PDFLib.PDFDocument.load(f.bytes.slice(0), { ignoreEncryption: true });
+  const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+  const pages = doc.getPages(), inv = !!(PDFLib.setTextRenderingMode && PDFLib.TextRenderingMode);
+  f.skipped = 0;
+  f.pages.forEach((pr, i) => {
+    const page = pages[i]; if (!pr || !page) return;
+    if (page.getRotation().angle % 360 !== 0) { f.skipped++; return; }
+    const { width: pw, height: ph } = page.getSize(), kx = pw / pr.w, ky = ph / pr.h;
+    for (const l of pr.lines) {
+      const t = toWinAnsi(l.text, font).trim(); if (!t) continue;
+      const bw = (l.bbox.x1 - l.bbox.x0) * kx, bh = (l.bbox.y1 - l.bbox.y0) * ky;
+      const size = Math.max(2, Math.min(72, bh * 1.1, bw / Math.max(0.5, font.widthOfTextAtSize(t, 1))));
+      if (inv) page.pushOperators(PDFLib.pushGraphicsState(), PDFLib.setTextRenderingMode(PDFLib.TextRenderingMode.Invisible));
+      page.drawText(t, { x: l.bbox.x0 * kx, y: ph - l.bbox.y1 * ky + bh * 0.2, size, font, ...(inv ? {} : { opacity: 0 }) });
+      if (inv) page.pushOperators(PDFLib.popGraphicsState());
+    }
+  });
+  doc.setProducer("Scan OCR to Searchable PDF");
+  return await doc.save();
+}
+
+
+/* ---------- naming and summaries ---------- */
+const parts = [
+  { id: "orig", label: "Original file name", on: false },
+  { id: "date", label: "Date found in the content (YYYY-MM-DD)", on: true },
+  { id: "sum", label: "word summary", on: true, n: 5 },
+  { id: "pages", label: "Total number of pages", on: false }
+];
+const MONTH = { jan: 1, feb: 2, mar: 3, apr: 4, may: 5, jun: 6, jul: 7, aug: 8, sep: 9, oct: 10, nov: 11, dec: 12 };
+const MON_RE = "jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|jun(?:e)?|jul(?:y)?|aug(?:ust)?|sep(?:t(?:ember)?)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?";
+function validDate(y, m, d) { if (y < 100) y += y <= 69 ? 2000 : 1900; if (y < 1900 || y > 2100 || m < 1 || m > 12 || d < 1 || d > 31) return null; return { y, m, d }; }
+function findDate(text, dmy) {
+  const hits = [], add = (idx, v) => { if (v) hits.push({ idx, ...v }); };
+  let m;
+  const iso = /\b(19\d{2}|20\d{2})[-\/.](\d{1,2})[-\/.](\d{1,2})\b/g;
+  while ((m = iso.exec(text))) add(m.index, validDate(+m[1], +m[2], +m[3]));
+  const dm = new RegExp("\\b(\\d{1,2})(?:st|nd|rd|th)?\\s+(?:of\\s+)?(" + MON_RE + ")[a-z]*\\.?,?\\s+(\\d{4})\\b", "gi");
+  while ((m = dm.exec(text))) add(m.index, validDate(+m[3], MONTH[m[2].slice(0, 3).toLowerCase()], +m[1]));
+  const md = new RegExp("\\b(" + MON_RE + ")[a-z]*\\.?\\s+(\\d{1,2})(?:st|nd|rd|th)?,?\\s+(\\d{4})\\b", "gi");
+  while ((m = md.exec(text))) add(m.index, validDate(+m[3], MONTH[m[1].slice(0, 3).toLowerCase()], +m[2]));
+  const num = /\b(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4}|\d{2})\b/g;
+  while ((m = num.exec(text))) {
+    const a = +m[1], b = +m[2]; let d, mo;
+    if (a > 12) { d = a; mo = b; } else if (b > 12) { mo = a; d = b; } else if (dmy) { d = a; mo = b; } else { mo = a; d = b; }
+    add(m.index, validDate(+m[3], mo, d));
+  }
+  if (!hits.length) return "";
+  hits.sort((a, b) => a.idx - b.idx);
+  const h = hits[0];
+  return `${h.y}-${String(h.m).padStart(2, "0")}-${String(h.d).padStart(2, "0")}`;
+}
+const STOP = new Set("the a an and or of to in on for with at by from is are was were be been being this that these those it its as not no but if then than so such will would can could may might shall should have has had do does did we you they he she i our your their his her them us me my which who whom whose what when where why how all any each other some more most also into over under about after before between through during per via etc please dear regards thank thanks yes sir madam page there here very just only date number ref reference tel phone fax email www http https com january february march april june july august september october november december monday tuesday wednesday thursday friday saturday sunday".split(" "));
+function collectText(f) { return f.pages.map(p => p.lines.map(l => l.text).join("\n")).join("\n\n"); }
+function termScores(text) {
+  const caps = new Set((text.match(/\b[A-Z][a-z]{2,}\b/g) || []).map(w => w.toLowerCase()));
+  const toks = (text.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []).filter(w => !STOP.has(w));
+  const freq = new Map(), first = new Map();
+  toks.forEach((w, i) => { freq.set(w, (freq.get(w) || 0) + 1); if (!first.has(w)) first.set(w, i); });
+  const score = new Map();
+  for (const [w, c] of freq) score.set(w, c * (caps.has(w) ? 1.5 : 1) * (first.get(w) < toks.length * 0.25 ? 1.3 : 1));
+  return { score, first, caps };
+}
+function keywordTitle(text, n) {
+  const { score, first, caps } = termScores(text);
+  const top = [...score.entries()].sort((a, b) => b[1] - a[1]).slice(0, n).map(e => e[0]).sort((a, b) => first.get(a) - first.get(b));
+  return top.map(w => caps.has(w) ? w[0].toUpperCase() + w.slice(1) : w).join(" ");
+}
+function extractiveSummary(text) {
+  const flat = text.replace(/\s+/g, " ").trim();
+  const sents = (flat.match(/[^.!?]+[.!?]+|[^.!?]+$/g) || []).map(x => x.trim()).filter(x => x.length > 15);
+  if (!sents.length) return flat.slice(0, 300);
+  const { score } = termScores(text);
+  const ranked = sents.map((t, i) => { const w = (t.toLowerCase().match(/[a-z][a-z'-]{2,}/g) || []); return { i, t, v: w.reduce((a, x) => a + (score.get(x) || 0), 0) / Math.pow(Math.max(w.length, 1), 0.6) }; });
+  const pick = ranked.sort((a, b) => b.v - a.v).slice(0, 3).sort((a, b) => a.i - b.i).map(x => x.t).join(" ");
+  return pick.length > 450 ? pick.slice(0, 447) + "..." : pick;
+}
+let textGen = null;
+// Tries smaller/safer builds in turn, because a given build can abort inside the WASM runtime on some machines.
+const LLM_TRIES = [
+  ["onnx-community/Qwen2.5-0.5B-Instruct", "q8"],
+  ["onnx-community/Qwen2.5-0.5B-Instruct", "q4"],
+  ["HuggingFaceTB/SmolLM2-360M-Instruct", "q8"]
+];
+let llmDead = false;
+async function loadTextGen() {
+  await ensureTf();
+  const progress = p => { if (p.status === "progress" && p.file) setStatus(`Downloading summary model: ${p.file.split("/").pop()} ${Math.round(p.progress || 0)}%`); };
+  const errs = [];
+  for (const [id, dtype] of LLM_TRIES) {
+    try {
+      setStatus(`Loading summary model ${id.split("/")[1]} (${dtype})...`);
+      const g = await tf.pipeline("text-generation", id, { dtype, device: "wasm", progress_callback: progress });
+      await g([{ role: "user", content: "Say hi." }], { max_new_tokens: 2, do_sample: false });   // fails here, not mid-batch, if the build cannot run
+      return g;
+    } catch (e) { console.warn("summary model failed", id, dtype, e); errs.push(`${id.split("/")[1]} ${dtype}: ${(e && e.message || e).toString().slice(0, 60)}`); }
+  }
+  throw new Error("no local language model build could run here (" + errs.join("; ") + "). Reload the page before trying again");
+}
+async function llmAsk(prompt, maxTok) {
+  if (llmDead) throw new Error("the local language model failed earlier; reload the page to retry");
+  if (!textGen) { try { textGen = await loadTextGen(); } catch (e) { llmDead = true; throw e; } }
+  let out;
+  try { out = await textGen([{ role: "user", content: prompt }], { max_new_tokens: maxTok, do_sample: false }); }
+  catch (e) { llmDead = true; textGen = null; throw e; }
+  const g = out[0].generated_text;
+  return (Array.isArray(g) ? g[g.length - 1].content : String(g)).trim();
+}
+async function claudeAsk(prompt) {
+  const key = $("apikey").value.trim(); if (!key) throw new Error("no Claude key entered");
+  const res = await fetch("https://api.anthropic.com/v1/messages", { method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model: $("cmodel").value.trim() || "claude-sonnet-5-5", max_tokens: 400, messages: [{ role: "user", content: prompt }] }) });
+  if (!res.ok) throw new Error("Claude API " + res.status);
+  return ((await res.json()).content || []).map(c => c.text || "").join("").trim();
+}
+const clipWords = (t, n) => t.replace(/["'`\n\r]/g, " ").replace(/[^\p{L}\p{N}\s-]/gu, " ").split(/\s+/).filter(Boolean).slice(0, n).join(" ");
+async function makeTitle(f, n, engine) {
+  const text = f.text.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (engine === "heur") return keywordTitle(f.text, n);
+  const q = `Describe this scanned document in exactly ${n} words, as a short file name phrase. Reply with only those words.\n\n`;
+  const ask = engine === "claude" ? claudeAsk(q + text.slice(0, 8000)) : llmAsk(q + text.slice(0, 3000), n * 3 + 12);
+  return clipWords(await ask, n);
+}
+async function makeSummary(f, engine) {
+  const text = f.text.replace(/\s+/g, " ").trim();
+  if (!text) return "";
+  if (engine === "heur") return extractiveSummary(f.text);
+  const q = "Summarise this scanned document in 2 or 3 sentences. The text came from OCR and may contain errors.\n\n";
+  return engine === "claude" ? claudeAsk(q + text.slice(0, 12000)) : llmAsk(q + text.slice(0, 3000), 140);
+}
+const nWords = () => Math.max(1, Math.min(15, parseInt(parts.find(p => p.id === "sum").n, 10) || 5));
+const safeName = t => t.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").replace(/^[. ]+/, "").trim().slice(0, 140);
+function composeName(f) {
+  const sep = $("sep").value, inner = sep === " - " ? " " : sep;
+  const base = f.name.replace(/\.pdf$/i, ""), bits = [];
+  for (const p of parts) {
+    if (!p.on) continue;
+    if (p.id === "orig") bits.push(base);
+    if (p.id === "date") bits.push(f.date || "undated");
+    if (p.id === "sum") bits.push(f.short ? f.short.split(/\s+/).join(inner) : "no summary");
+    if (p.id === "pages") bits.push(f.pageCount ? `${f.pageCount}${inner}page${f.pageCount === 1 ? "" : "s"}` : "pages");
+  }
+  let name = safeName(bits.join(sep)) || base;
+  if (name === base) name += " searchable";
+  return name;
+}
+function refreshNames(recompute) {
+  saveSettings();
+  for (const f of files) {
+    if (!f.out) continue;
+    if (recompute) f.date = findDate(f.text || "", $("dmy").value === "dmy");
+    if (!f.nameEdited) { f.exportName = composeName(f); if (f.nameInput && document.activeElement !== f.nameInput) f.nameInput.value = f.exportName; }
+  }
+  const demo = files.find(f => f.out) || { name: "Scan 0042.pdf", date: "2024-03-14", short: "Invoice Harbor Supply payment due", pageCount: 3, text: "" };
+  const short = demo.short ? demo.short.split(/\s+/).slice(0, nWords()).join(" ") : "";
+  const stale = files.some(f => f.out && f.shortN !== undefined && f.shortN !== nWords());
+  $("preview").textContent = composeName({ ...demo, short }) + ".pdf" + (stale ? "   (press Apply to rebuild summaries for the new word count)" : "");
+}
+
+/* ---------- draggable name tiles ---------- */
+const TILE = {
+  orig: { icon: "i-file", text: "Original name" },
+  date: { icon: "i-cal", text: "Date from content" },
+  sum: { icon: "i-text" },
+  pages: { icon: "i-pages", text: "Page count" }
+};
+const GRIP = '<svg viewBox="0 0 16 16" width="10" height="14" aria-hidden="true"><g fill="currentColor"><circle cx="5" cy="3.5" r="1.2"/><circle cx="11" cy="3.5" r="1.2"/><circle cx="5" cy="8" r="1.2"/><circle cx="11" cy="8" r="1.2"/><circle cx="5" cy="12.5" r="1.2"/><circle cx="11" cy="12.5" r="1.2"/></g></svg>';
+let drag = null;
+function renderTiles(focusIdx) {
+  const box = $("tiles"); box.textContent = "";
+  parts.forEach((p, i) => {
+    const t = h("div", "tile" + (p.on ? " on" : "")); t.tabIndex = 0; t.dataset.i = i;
+    t.setAttribute("role", "listitem"); t.setAttribute("aria-label", (p.id === "sum" ? nWords() + " word summary" : TILE[p.id].text) + (p.on ? ", included" : ", left out") + ", position " + (i + 1));
+    t.innerHTML = `<span class="grip">${GRIP}</span>${ico(TILE[p.id].icon)}`;
+    if (p.id === "sum") {
+      const n = h("input"); n.type = "number"; n.min = 1; n.max = 15; n.value = p.n; n.setAttribute("aria-label", "Number of words in the summary");
+      n.addEventListener("input", () => { p.n = n.value; refreshNames(false); });
+      n.addEventListener("keydown", e => e.stopPropagation());
+      t.append(n, document.createTextNode("word summary"));
+    } else t.append(document.createTextNode(TILE[p.id].text));
+    box.append(t);
+  });
+  if (focusIdx != null) box.children[focusIdx]?.focus();
+}
+function moveTile(from, to) { const [m] = parts.splice(from, 1); parts.splice(to, 0, m); renderTiles(to); refreshNames(false); }
+(() => {
+  const box = $("tiles");
+  box.addEventListener("pointerdown", e => {
+    const t = e.target.closest(".tile"); if (!t || e.target.closest("input") || e.button > 0) return;
+    const kids = [...box.children];
+    drag = { t, i: +t.dataset.i, x0: e.clientX, moved: false, to: +t.dataset.i, rects: kids.map(c => c.getBoundingClientRect()), id: e.pointerId };
+    try { t.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+  box.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const dx = e.clientX - drag.x0;
+    if (!drag.moved && Math.abs(dx) < 5) return;
+    if (!drag.moved) { drag.moved = true; drag.t.classList.add("drag"); box.classList.add("dragging"); }
+    drag.t.style.transform = `translateX(${dx}px)`;
+    const me = drag.rects[drag.i], cx = me.left + me.width / 2 + dx;
+    let to = drag.i;
+    drag.rects.forEach((r, j) => { const c = r.left + r.width / 2; if (j < drag.i && cx < c) to = Math.min(to, j); if (j > drag.i && cx > c) to = Math.max(to, j); });
+    const gap = drag.rects.length > 1 ? Math.max(0, drag.rects[1].left - drag.rects[0].right) : 6, w = me.width + gap;
+    [...box.children].forEach((c, j) => {
+      if (j === drag.i) return;
+      let s = 0;
+      if (drag.i < to && j > drag.i && j <= to) s = -w;
+      if (drag.i > to && j < drag.i && j >= to) s = w;
+      c.style.transform = s ? `translateX(${s}px)` : "";
+    });
+    drag.to = to;
+  });
+  const end = (e, cancel) => {
+    if (!drag) return;
+    const d = drag; drag = null; box.classList.remove("dragging");
+    try { d.t.releasePointerCapture(d.id); } catch (err) {}
+    if (cancel) { renderTiles(); return; }
+    if (d.moved) { if (d.to !== d.i) moveTile(d.i, d.to); else renderTiles(d.i); }
+    else { parts[d.i].on = !parts[d.i].on; renderTiles(d.i); refreshNames(false); }
+  };
+  box.addEventListener("pointerup", e => end(e, false));
+  box.addEventListener("pointercancel", e => end(e, true));
+  box.addEventListener("keydown", e => {
+    const t = e.target.closest(".tile"); if (!t || e.target.tagName === "INPUT") return;
+    const i = +t.dataset.i;
+    if (e.key === " " || e.key === "Enter") { e.preventDefault(); parts[i].on = !parts[i].on; renderTiles(i); refreshNames(false); }
+    else if (e.altKey && e.key === "ArrowLeft" && i > 0) { e.preventDefault(); moveTile(i, i - 1); }
+    else if (e.altKey && e.key === "ArrowRight" && i < parts.length - 1) { e.preventDefault(); moveTile(i, i + 1); }
+    else if (e.key === "ArrowLeft" && i > 0) box.children[i - 1].focus();
+    else if (e.key === "ArrowRight" && i < parts.length - 1) box.children[i + 1].focus();
+  });
+})();
+
+async function analyse(f) {
+  f.text = collectText(f); f.date = findDate(f.text, $("dmy").value === "dmy");
+  let eng = $("engine").value;
+  const n = nWords();
+  try { f.summary = await makeSummary(f, eng); f.short = await makeTitle(f, n, eng); }
+  catch (e) { console.error(e); f.summaryError = e.message; setStatus("Summary engine failed, using the keyword summary: " + e.message); f.summary = f.summary || extractiveSummary(f.text); f.short = keywordTitle(f.text, n); }
+  f.shortN = n;
+  if (!f.nameEdited) { f.exportName = composeName(f); if (f.nameInput) f.nameInput.value = f.exportName; }
+}
+$("sep").addEventListener("change", () => refreshNames(false));
+$("dmy").addEventListener("change", () => refreshNames(true));
+$("applynames").addEventListener("click", async () => {
+  const eng = $("engine").value, n = nWords(), done = files.filter(f => f.out);
+  $("applynames").disabled = true;
+  try {
+    for (const f of done) {
+      setStatus(`Summarising ${f.name}...`);
+      try { f.text = collectText(f); f.summary = await makeSummary(f, eng); f.short = await makeTitle(f, n, eng); }
+      catch (e) { console.error(e); f.summaryError = e.message; f.summary = extractiveSummary(f.text); f.short = keywordTitle(f.text, n); setStatus("Summary engine failed, used the keyword summary: " + e.message); await sleep(1200); }
+      f.shortN = n; f.nameEdited = false;
+    }
+    refreshNames(true); files.forEach(syncCard); setStatus(done.length ? "File names updated." : "No finished files yet.");
+  } finally { $("applynames").disabled = false; }
+});
+/* ---------- saved settings ---------- */
+const FIELD_IDS = ["thr", "m1", "vlmid", "cmodel", "useBase", "vlm", "detect", "enh", "gpu", "sep", "dmy", "engine", "rememberKey"];
+function applySaved() {
+  const f = saved.f || {};
+  for (const id of FIELD_IDS) {
+    const el = $(id); if (!el || !(id in f)) continue;
+    if (el.type === "checkbox") el.checked = !!f[id]; else el.value = f[id];
+  }
+  $("thrv").textContent = $("thr").value;
+  if ($("rememberKey").checked && typeof saved.key === "string") $("apikey").value = saved.key;
+  if (Array.isArray(saved.parts)) {
+    const byId = Object.fromEntries(parts.map(p => [p.id, p]));
+    const order = saved.parts.map(x => x.id).filter(id => byId[id]);
+    const next = [...order.map(id => byId[id]), ...parts.filter(p => !order.includes(p.id))];
+    parts.splice(0, parts.length, ...next);
+    for (const sp of saved.parts) { const p = byId[sp.id]; if (p) { p.on = !!sp.on; if (sp.n !== undefined) p.n = sp.n; } }
+  }
+}
+let saveT = 0;
+function saveSettings() {
+  clearTimeout(saveT);
+  saveT = setTimeout(() => {
+    try {
+      const f = {}; for (const id of FIELD_IDS) { const el = $(id); f[id] = el.type === "checkbox" ? el.checked : el.value; }
+      const o = { f, parts: parts.map(p => ({ id: p.id, on: p.on, n: p.n })), ckCtx, ckText };
+      if ($("rememberKey").checked) o.key = $("apikey").value;
+      localStorage.setItem(SKEY, JSON.stringify(o));
+    } catch (e) {}
+  }, 250);
+}
+document.addEventListener("input", saveSettings);
+document.addEventListener("change", saveSettings);
+$("resetset").addEventListener("click", () => { try { localStorage.removeItem(SKEY); } catch (e) {} location.reload(); });
+applySaved();
+renderTiles(); refreshNames(false);
+
+
+
+/* ---------- checking panel ---------- */
+let ckCtx = "1", ckText = true;
+if (typeof saved.ckCtx === "string") ckCtx = saved.ckCtx;
+if (typeof saved.ckText === "boolean") ckText = saved.ckText;
+const CKS = new Set();
+const ROW = 38;
+const CTXOPTS = [["0", "Line"], ["1", "±1 line"], ["3", "±3 lines"], ["p", "Page"]];
+
+function thumbOf(crop) {
+  const k = Math.min(1, 320 / crop.width), o = document.createElement("canvas");
+  o.width = Math.max(1, Math.round(crop.width * k)); o.height = Math.max(1, Math.round(crop.height * k));
+  o.getContext("2d").drawImage(crop, 0, 0, o.width, o.height);
+  return toBlob(o, 0.7).then(b => URL.createObjectURL(b));
+}
+async function savePageImage(f, n, canvas) {
+  const k = Math.min(1, 2400 / Math.max(canvas.width, canvas.height)), o = document.createElement("canvas");
+  o.width = Math.round(canvas.width * k); o.height = Math.round(canvas.height * k);
+  o.getContext("2d").drawImage(canvas, 0, 0, o.width, o.height);
+  f.pageImgs[n] = { blob: await toBlob(o, 0.8), w: canvas.width, h: canvas.height };
+}
+const ckRows = P => P.f.reviews.filter(r => P.filter === "all" || r.flag);
+
+function buildChecker(f) {
+  if (f.ck) { CKS.delete(f.ck); f.ck.bmps.forEach(b => b.close && b.close()); }
+  const host = f.e.chk; host.textContent = ""; f.ck = null;
+  if (!f.reviews.length) return;
+  f.reviews.sort((a, b) => a.page - b.page || a.line.bbox.y0 - b.line.bbox.y0);
+  const P = { f, filter: f.reviews.some(r => r.flag) ? "todo" : "all", sel: null, rows: [], bmps: new Map(), token: 0, view: null, ui: {} };
+  f.ck = P; CKS.add(P);
+
+  const root = h("details", "chk"); root.open = true;
+  root.innerHTML = `<summary class="disc chkh"><span class="ttl">Check uncertain lines</span><span class="badge"></span></summary>
+    <details><summary class="disc">About checking</summary><div class="ctxbody">
+      <p>Lines on the left are the ones the readers disagreed on, or that were re-read and are worth a second look. Pick one, compare the image with the text, correct it if needed, then Accept. Accepted lines leave the "Needs checking" list.</p>
+      <p>Context controls how much of the page you see around the line, and optionally the text of the neighbouring lines. Hover the image for a magnifying loupe and use the mouse wheel to change its zoom.</p>
+      <p>Keys: Up and Down move through the list, Enter accepts the line and moves on. After editing, use Rebuild PDF with my edits at the top of this card.</p>
+    </div></details>
+    <div class="ckbar"></div>
+    <div class="ckgrid"><div class="list" tabindex="0" aria-label="Lines to check"><div class="spacer"></div></div>
+      <div><div class="empty" hidden></div><div class="detail" hidden>
+        <div class="dmeta"><span class="where"></span><span class="tag"></span></div>
+        <div class="ctxwrap"><canvas></canvas></div>
+        <div class="hintline">${"Hover the image to magnify. Mouse wheel changes the zoom"}<span class="zl"></span></div>
+        <div class="ctxtext above"></div>
+        <input class="big" type="text" aria-label="Text of this line" spellcheck="false">
+        <div class="ctxtext below"></div>
+        <div class="chips"></div>
+        <div class="acts"><button class="btn pri acc" type="button">Accept and next</button><button class="btn skip" type="button">Skip</button><span class="kbd">Enter accepts</span></div>
+      </div></div></div>`;
+  host.append(root);
+  const q = s => root.querySelector(s), u = P.ui;
+  Object.assign(u, { root, badge: q(".badge"), bar: q(".ckbar"), list: q(".list"), spacer: q(".spacer"), empty: q(".empty"), detail: q(".detail"), where: q(".where"), tag: q(".tag"), wrap: q(".ctxwrap"), cv: q(".ctxwrap canvas"), zl: q(".zl"), above: q(".above"), below: q(".below"), input: q(".big"), chips: q(".chips") });
+
+  // toolbar: filter, context amount, neighbouring text
+  const fl = h("span", "seg"); u.fbtns = {};
+  for (const [k, lab] of [["todo", "Needs checking"], ["all", "All re-read"]]) { const b = h("button", "", ""); b.type = "button"; b.dataset.k = k; u.fbtns[k] = b; b.addEventListener("click", () => { P.filter = k; P.sel = null; ckRefresh(P, true); }); fl.append(b); }
+  const cs = h("span", "seg"); u.cbtns = {};
+  for (const [k, lab] of CTXOPTS) { const b = h("button", "", lab); b.type = "button"; b.addEventListener("click", () => setCkCtx(k)); u.cbtns[k] = b; cs.append(b); }
+  const lc = h("span", "lbl", "Context"); const tl = h("label", "", `<input type="checkbox"> Text of surrounding lines`);
+  u.tcb = tl.querySelector("input"); u.tcb.checked = ckText;
+  u.tcb.addEventListener("change", () => { ckText = u.tcb.checked; saveSettings(); CKS.forEach(p => { p.ui.tcb.checked = ckText; renderDetail(p); }); });
+  const fw = h("span", ""); fw.append(fl);
+  const cw = h("span", ""); cw.append(lc, cs);
+  u.bar.append(fw, cw, tl);
+
+  // list scrolling and keys
+  let raf = 0;
+  u.list.addEventListener("scroll", () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; renderList(P); }); });
+  u.list.addEventListener("keydown", e => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const i = P.rows.indexOf(P.sel) + (e.key === "ArrowDown" ? 1 : -1); if (P.rows[i]) select(P, P.rows[i]); }
+    else if (e.key === "Enter") { e.preventDefault(); accept(P); }
+  });
+  // detail
+  u.input.addEventListener("input", () => applyText(P, u.input.value));
+  u.input.addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); accept(P); } else if (e.key === "Escape") u.list.focus(); });
+  q(".acc").addEventListener("click", () => accept(P));
+  q(".skip").addEventListener("click", () => skip(P));
+  attachLoupe(P);
+  ckRefresh(P, true);
+}
+function setCkCtx(k) { ckCtx = k; saveSettings(); CKS.forEach(p => { markCtxBtns(p); renderDetail(p); }); }
+function markCtxBtns(P) { for (const k in P.ui.cbtns) P.ui.cbtns[k].classList.toggle("s", k === ckCtx); }
+function ckRefresh(P, pickFirst) {
+  const u = P.ui, todo = P.f.reviews.filter(r => r.flag).length, total = P.f.reviews.length;
+  u.badge.textContent = `${todo} to check · ${total} re-read`; u.badge.className = "badge" + (todo ? " w" : "");
+  u.fbtns.todo.textContent = `Needs checking (${todo})`; u.fbtns.all.textContent = `All re-read (${total})`;
+  for (const k in u.fbtns) u.fbtns[k].classList.toggle("s", k === P.filter);
+  markCtxBtns(P);
+  P.rows = ckRows(P);
+  if (pickFirst || !P.rows.includes(P.sel)) P.sel = P.rows[0] || null;
+  u.list.scrollTop = 0; renderList(P); renderDetail(P);
+}
+function renderList(P) {
+  const u = P.ui, rows = P.rows, L = u.list, hgt = L.clientHeight || 340;
+  if (!rows.length) { u.spacer.style.height = "auto"; u.spacer.replaceChildren(h("div", "nothing", P.filter === "todo" ? "Nothing left to check." : "No lines.")); return; }
+  u.spacer.style.height = rows.length * ROW + "px";
+  const a = Math.max(0, Math.floor(L.scrollTop / ROW) - 2), b = Math.min(rows.length, Math.ceil((L.scrollTop + hgt) / ROW) + 2);
+  const frag = document.createDocumentFragment();
+  for (let i = a; i < b; i++) {
+    const r = rows[i], el = h("div", "lrow" + (r === P.sel ? " sel" : "")); el.style.top = i * ROW + "px";
+    const dot = h("i", "dot " + (r.flag ? "w" : "k")), img = h("img"); img.alt = ""; img.decoding = "async"; img.loading = "lazy"; img.src = r.thumb;
+    const t = h("span", "txt"); t.textContent = r.line.text || "(empty)";
+    const pg = h("span", "pg"); pg.textContent = "p." + r.page;
+    el.append(dot, img, t, pg); el.addEventListener("click", () => { select(P, r); L.focus(); });
+    frag.append(el);
+  }
+  u.spacer.replaceChildren(frag);
+}
+function select(P, r) {
+  P.sel = r;
+  if (r) { const i = P.rows.indexOf(r), L = P.ui.list, hgt = L.clientHeight || 340; if (i * ROW < L.scrollTop) L.scrollTop = i * ROW; else if ((i + 1) * ROW > L.scrollTop + hgt) L.scrollTop = (i + 1) * ROW - hgt; }
+  renderList(P); renderDetail(P);
+}
+function applyText(P, text) {
+  const r = P.sel; if (!r) return;
+  r.final = text; r.line.text = text; P.f.dirty = true; syncCard(P.f); renderList(P);
+}
+function accept(P) {
+  const r = P.sel; if (!r) return;
+  const i = P.rows.indexOf(r); r.flag = false;
+  P.rows = ckRows(P);
+  const next = P.filter === "todo" ? P.rows[Math.min(i, P.rows.length - 1)] : P.rows[Math.min(i + 1, P.rows.length - 1)];
+  P.sel = next || null; ckBadge(P); renderList(P); renderDetail(P);
+}
+function skip(P) { const i = P.rows.indexOf(P.sel); if (P.rows[i + 1]) select(P, P.rows[i + 1]); }
+function ckBadge(P) {
+  const u = P.ui, todo = P.f.reviews.filter(r => r.flag).length, total = P.f.reviews.length;
+  u.badge.textContent = `${todo} to check · ${total} re-read`; u.badge.className = "badge" + (todo ? " w" : "");
+  u.fbtns.todo.textContent = `Needs checking (${todo})`;
+}
+async function getBmp(P, n) {
+  if (P.bmps.has(n)) return P.bmps.get(n);
+  const pi = P.f.pageImgs[n]; if (!pi) return null;
+  const bmp = await createImageBitmap(pi.blob);
+  P.bmps.set(n, bmp);
+  if (P.bmps.size > 2) { const k = P.bmps.keys().next().value; P.bmps.get(k).close && P.bmps.get(k).close(); P.bmps.delete(k); }
+  return bmp;
+}
+function regionFor(P, r, pw, ph) {
+  const lines = P.f.pages[r.page - 1].lines, i = lines.indexOf(r.line), b = r.line.bbox;
+  if (ckCtx === "p") return { x0: 0, y0: 0, x1: pw, y1: ph };
+  const k = +ckCtx; let x0 = b.x0, x1 = b.x1, y0 = b.y0, y1 = b.y1;
+  for (let j = Math.max(0, i - k); j <= Math.min(lines.length - 1, i + k); j++) { const q = lines[j].bbox; x0 = Math.min(x0, q.x0); x1 = Math.max(x1, q.x1); y0 = Math.min(y0, q.y0); y1 = Math.max(y1, q.y1); }
+  const hh = b.y1 - b.y0, padX = Math.max(24, hh * 0.8), padY = Math.max(10, hh * (k ? 0.4 : 0.7));
+  return { x0: Math.max(0, x0 - padX), y0: Math.max(0, y0 - padY), x1: Math.min(pw, x1 + padX), y1: Math.min(ph, y1 + padY) };
+}
+async function renderDetail(P) {
+  const r = P.sel, u = P.ui;
+  if (!r) { u.detail.hidden = true; u.empty.hidden = false; u.empty.textContent = P.f.reviews.some(x => x.flag) ? "Select a line to check." : "All lines checked. Use Rebuild PDF with my edits to apply your corrections."; return; }
+  u.detail.hidden = false; u.empty.hidden = true;
+  u.where.textContent = `Page ${r.page} · ${r.how}`;
+  u.tag.textContent = r.flag ? "check by eye" : "checked"; u.tag.className = "tag " + (r.flag ? "w" : "k");
+  if (u.input.dataset.rid !== String(P.f.reviews.indexOf(r)) || document.activeElement !== u.input) u.input.value = r.final;
+  u.input.dataset.rid = String(P.f.reviews.indexOf(r));
+  // readings
+  u.chips.textContent = ""; u.chips.append(h("span", "lbl", "Readings"));
+  for (const c of r.cands) { const b = h("button", "chip"); b.type = "button"; b.title = "Use this reading"; const s = h("b"); s.textContent = c.src; const t = h("span"); t.textContent = c.text; b.append(s, t); b.addEventListener("click", () => { u.input.value = c.text; applyText(P, c.text); }); u.chips.append(b); }
+  // neighbouring text
+  const lines = P.f.pages[r.page - 1].lines, i = lines.indexOf(r.line), k = ckCtx === "p" ? 3 : +ckCtx;
+  u.above.textContent = ckText && k ? lines.slice(Math.max(0, i - k), i).map(l => l.text).join("\n") : "";
+  u.below.textContent = ckText && k ? lines.slice(i + 1, i + 1 + k).map(l => l.text).join("\n") : "";
+  await drawView(P);
+}
+async function drawView(P) {
+  const r = P.sel, u = P.ui, tok = ++P.token;
+  const pi = r && P.f.pageImgs[r.page]; if (!pi) { u.wrap.hidden = true; return; }
+  const bmp = await getBmp(P, r.page); if (tok !== P.token || !bmp) return;
+  u.wrap.hidden = false;
+  const reg = regionFor(P, r, pi.w, pi.h), rw = reg.x1 - reg.x0, rh = reg.y1 - reg.y0;
+  const avail = Math.max(200, (u.detail.clientWidth || 600) - 26), maxH = ckCtx === "p" ? 560 : 360;
+  const s = Math.min(avail / rw, maxH / rh, 2), cssW = Math.max(40, Math.round(rw * s)), cssH = Math.max(20, Math.round(rh * s)), dpr = Math.min(2, devicePixelRatio || 1);
+  const cv = u.cv; cv.width = Math.round(cssW * dpr); cv.height = Math.round(cssH * dpr); cv.style.width = cssW + "px"; cv.style.height = cssH + "px";
+  const g = cv.getContext("2d"), kx = bmp.width / pi.w, ky = bmp.height / pi.h;
+  g.fillStyle = "#fff"; g.fillRect(0, 0, cv.width, cv.height);
+  g.drawImage(bmp, reg.x0 * kx, reg.y0 * ky, rw * kx, rh * ky, 0, 0, cv.width, cv.height);
+  if (ckCtx !== "0") {
+    const b = r.line.bbox, sx = cv.width / rw, sy = cv.height / rh;
+    g.fillStyle = "rgba(180,83,9,.12)"; g.strokeStyle = "#b45309"; g.lineWidth = 2 * dpr;
+    g.fillRect((b.x0 - reg.x0) * sx, (b.y0 - reg.y0) * sy, (b.x1 - b.x0) * sx, (b.y1 - b.y0) * sy);
+    g.strokeRect((b.x0 - reg.x0) * sx, (b.y0 - reg.y0) * sy, (b.x1 - b.x0) * sx, (b.y1 - b.y0) * sy);
+  }
+  P.view = { bmp, sx: reg.x0 * kx, sy: reg.y0 * ky, srcW: rw * kx, srcH: rh * ky, cssW, cssH };
+}
+function attachLoupe(P) {
+  const u = P.ui, L = 160, dpr = Math.min(2, devicePixelRatio || 1);
+  const lens = h("canvas", "loupe"); lens.width = lens.height = L * dpr; lens.style.width = lens.style.height = L + "px"; u.wrap.append(lens);
+  let z = 3, raf = 0, last = null; u.zl.textContent = " (now ×3)";
+  const draw = () => {
+    raf = 0; const v = P.view; if (!v || !last) return;
+    const rc = u.cv.getBoundingClientRect(), px = last.x - rc.left, py = last.y - rc.top;
+    if (px < 0 || py < 0 || px > rc.width || py > rc.height) { lens.style.display = "none"; return; }
+    const spx = v.srcW / v.cssW, spy = v.srcH / v.cssH, sw = (L / z) * spx, sh = (L / z) * spy;
+    const g = lens.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, lens.width, lens.height);
+    g.imageSmoothingQuality = "high";
+    g.drawImage(v.bmp, v.sx + px * spx - sw / 2, v.sy + py * spy - sh / 2, sw, sh, 0, 0, lens.width, lens.height);
+    lens.style.left = px - L / 2 + "px"; lens.style.top = py - L / 2 + "px"; lens.style.display = "block";
+  };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+  u.cv.addEventListener("pointermove", e => { last = { x: e.clientX, y: e.clientY }; kick(); });
+  u.cv.addEventListener("pointerleave", () => { last = null; lens.style.display = "none"; });
+  u.cv.addEventListener("wheel", e => { if (!last) return; e.preventDefault(); z = Math.max(2, Math.min(8, z + (e.deltaY < 0 ? 0.5 : -0.5))); u.zl.textContent = ` (now ×${z})`; kick(); }, { passive: false });
+}
+
+/* ---------- main loop ---------- */
+async function processFile(f, opt) {
+  f.status = "working"; f.pct = 0; f.msg = "Starting"; f.reviews = []; f.pages = []; f.out = null; f.pageImgs = {}; f.dirty = false; f.summary = "";
+  if (f.ck) { CKS.delete(f.ck); f.ck = null; } f.e.chk.textContent = "";
+  syncCard(f);
+  const stats = { typed: 0, hw: 0, claude: 0, flagged: 0 };
+  let claudeLeft = MAX_CLAUDE_LINES;
+  const pdf = await pdfjsLib.getDocument({ data: f.bytes.slice(0) }).promise;
+  const N = pdf.numPages;
+  const tess = await getTess();
+  if (!tess) throw new Error("Tesseract could not start: " + (tessError && tessError.message || "unknown error"));
+
+  for (let n = 1; n <= N; n++) {
+    if (cancelled) { f.status = "queued"; f.msg = "Stopped"; syncCard(f); return; }
+    const tag = `${f.name}, page ${n} of ${N}`;
+    setProg(f, (n - 1) / N, `Page ${n} of ${N}`);
+    setStatus(`${tag}: rendering`);
+    const canvas = await renderPage(pdf, n);
+    setStatus(`${tag}: Tesseract`);
+    const { data } = await tess.recognize(opt.enh ? enhance(canvas) : canvas, {}, { blocks: true });
+    const lines = extractLines(data);
+    for (const l of lines) l.work = isDoubtful(l, opt.thr) ? "doubt" : "ok";
+    stats.typed += lines.filter(l => l.work === "ok").length;
+
+    if (opt.detect) {
+      setStatus(`${tag}: looking for handwriting Tesseract missed`);
+      await sleep(0);
+      for (const b of findInkRegions(canvas, lines.map(l => l.bbox))) lines.push({ text: "", conf: 0, bbox: b, work: "region", minWord: 0 });
+    }
+    lines.sort((a, b) => a.bbox.y0 - b.bbox.y0 || a.bbox.x0 - b.bbox.x0);
+
+    const uncertain = [];
+    const todo = lines.filter(l => l.work !== "ok");
+    for (let t = 0; t < todo.length; t++) {
+      if (cancelled) break;
+      await sleep(0);   // let the page breathe between lines
+      const l = todo[t], idx = lines.indexOf(l);
+      setStatus(`${tag}: handwriting model, line ${t + 1} of ${todo.length}`);
+      const crop = cropCanvas(canvas, l.bbox);
+      const cands = [];
+      if (l.text) cands.push({ src: "Tesseract", text: l.text, conf: l.conf });
+      cands.push({ src: "TrOCR " + (opt.m1.includes("small") ? "small" : "base"), text: await trocr(opt.m1, crop) });
+      let v = vote(cands);
+      if (!v.agreed && opt.useBase && opt.m1 !== BASE_MODEL) {
+        setStatus(`${tag}: larger model, line ${t + 1} of ${todo.length}`);
+        cands.push({ src: "TrOCR base", text: await trocr(BASE_MODEL, crop) });
+        v = vote(cands);
+      }
+      if (!v.agreed && opt.vlm) {
+        setStatus(`${tag}: vision-language model, line ${t + 1} of ${todo.length}`);
+        try { cands.push({ src: "Vision model", text: await vlmRead(opt.vlmid, crop) }); v = vote(cands); }
+        catch (e) { console.error(e); opt.vlm = false; f.vlmError = e.message; setStatus("Vision model failed, continuing without it: " + e.message); }
+      }
+      if (l.work === "region") {
+        const alnum = (v.text.match(/[A-Za-z0-9]/g) || []).length;
+        if (alnum < 2 || (!v.agreed && alnum < 4)) { l.drop = true; continue; }
+      }
+      l.text = v.text; l.how = v.how; l.src = "local"; stats.hw++;
+      const rec = { line: l, page: n, cands: cands.filter(c => c.text), final: v.text, how: v.how, flag: false, thumb: await thumbOf(crop) };
+      if (v.agreed) { if (cands.length > 1 && l.work === "doubt") f.reviews.push(rec); }
+      else { rec.flag = true; f.reviews.push(rec); uncertain.push({ l, rec, crop, cands, above: lines[idx - 1]?.text || "", below: lines[idx + 1]?.text || "" }); }
+    }
+
+    if (opt.key && uncertain.length && !cancelled) {
+      for (let s = 0; s < uncertain.length && claudeLeft > 0; s += CLAUDE_BATCH) {
+        const group = uncertain.slice(s, s + CLAUDE_BATCH); claudeLeft -= group.length;
+        setStatus(`${tag}: asking Claude about ${Math.min(s + CLAUDE_BATCH, uncertain.length)} of ${uncertain.length} disputed lines`);
+        try {
+          const res = await claudeJudge(group, opt.key, opt.cmodel);
+          for (const r of res) {
+            const it = group[(r.n | 0) - 1];
+            if (!it || typeof r.text !== "string" || !r.text.trim()) continue;
+            it.l.text = r.text.trim(); it.rec.cands.push({ src: "Claude", text: it.l.text });
+            it.rec.final = it.l.text; it.rec.how = "Claude"; it.rec.flag = (+r.confidence || 0) < 0.6; stats.claude++;
+          }
+        } catch (e) { console.error(e); f.apiError = e.message; setStatus("Claude call failed: " + e.message); await sleep(1500); break; }
+      }
+    }
+    stats.flagged += f.reviews.filter(r => r.page === n && r.flag).length;
+    f.pages.push({ w: canvas.width, h: canvas.height, lines: lines.filter(l => !l.drop && l.text) });
+    if (f.reviews.some(r => r.page === n)) await savePageImage(f, n, canvas);
+    canvas.width = canvas.height = 0;
+  }
+  setStatus(`${f.name}: building PDF`);
+  f.out = await buildPdf(f); f.dirty = false; f.pageCount = N; f.nameEdited = false;
+  setStatus(`${f.name}: summarising`);
+  await analyse(f);
+  const total = f.pages.reduce((a, p) => a + p.lines.length, 0);
+  f.status = "done"; f.pct = 1;
+  f.msg = `${N} page${N > 1 ? "s" : ""}, ${total} lines: ${stats.typed} typed and confident, ${stats.hw} sent to handwriting models, ${stats.claude} settled by Claude, ${stats.flagged} to check by eye` + (f.skipped ? `. ${f.skipped} rotated page(s) left without text` : "") + (f.apiError ? `. Claude error: ${f.apiError}` : "") + (f.vlmError ? `. Vision model could not run: ${f.vlmError}` : "");
+  syncCard(f); buildChecker(f); refreshNames(false);
+}
+
+$("go").addEventListener("click", async () => {
+  if (running) return;
+  running = true; cancelled = false; updateGo(); $("stop").hidden = false;
+  const opt = { thr: +$("thr").value, m1: $("m1").value, useBase: $("useBase").checked, detect: $("detect").checked, enh: $("enh").checked, key: $("apikey").value.trim(), cmodel: $("cmodel").value.trim() || "claude-sonnet-5-5", vlm: $("vlm").checked, vlmid: $("vlmid").value };
+  for (const f of files) {
+    if (cancelled) break;
+    if (f.status !== "queued" && f.status !== "error") continue;
+    f.apiError = null; f.vlmError = null;
+    try { await processFile(f, opt); }
+    catch (e) { console.error(e); f.status = "error"; f.msg = "Failed: " + (e && e.message || e); syncCard(f); }
+  }
+  running = false; $("stop").hidden = true;
+  setStatus(cancelled ? "Stopped." : files.some(f => f.out) ? "Done." : "");
+  updateGo();
+});
+
+</script>
+</body>
+</html>
