@@ -353,7 +353,8 @@ const pipes = {};              // model id -> pipeline
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js";
 
-const SKEY = "ocr-pdf-settings-v1";
+const SKEY = "ohseearr-settings-v1";
+try { const old = localStorage.getItem("ocr-pdf-settings-v1"); if (old && !localStorage.getItem(SKEY)) localStorage.setItem(SKEY, old); localStorage.removeItem("ocr-pdf-settings-v1"); } catch (e) {}
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem(SKEY) || "{}") || {}; } catch (e) { saved = {}; }
 const setStatus = t => { $("status").textContent = t; };
