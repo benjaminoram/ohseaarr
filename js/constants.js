@@ -77,9 +77,14 @@ export const CHECKER_CONTEXT_OPTIONS = [["0", "Line"], ["1", "±1 line"], ["3", 
 export const SETTINGS_KEY = "ohseearr-settings-v2";
 export const LEGACY_SETTINGS_KEY = "ohseearr-settings-v1";
 
-/* ---- title bar waves (see ui/waves.js); sizes in px, speed in px/s, periods in seconds ---- */
-export const WAVE_BREAK_CHANCE = 0.55;   // share of swells that rise and then crash; the rest just swell and subside
+/* ---- title bar waves (see ui/waves.js); lengths in px, speeds in px/s ---- */
+export const WAVE_COMPONENTS = 4;         // wave trains added together on each row
+export const WAVE_SAMPLE_STEP = 3;        // spacing of the points the surface is drawn through
+export const WAVE_SPRAY_GRAVITY = 90;     // pull on spray droplets
+export const WAVE_SPRAY_MAX = 36;         // droplets alive at once, over both rows
 export const WAVE_ROWS = Object.freeze([
-  { name: "back",  height: 40, baseline: 24, amp: 12, swell: 150, speed: 14, period: [7, 11], fill: "#c4e0f2", reverse: false },
-  { name: "front", height: 30, baseline: 18, amp: 9,  swell: 105, speed: 18, period: [5, 8],  fill: "#a8d3ee", reverse: false }
+  // swell: typical wavelength; speed: how fast a wave of that length travels (longer ones go faster);
+  // amp: typical height of one train; steep: height-to-length range; lean: how far tall crests tip forward
+  { name: "back",  height: 44, baseline: 28, swell: 170, speed: 15, amp: 3.8, steep: [0.035, 0.05], lean: 0.04, fill: "#c4e0f2" },
+  { name: "front", height: 32, baseline: 21, swell: 120, speed: 19, amp: 3.1, steep: [0.035, 0.05], lean: 0.05, fill: "#a8d3ee" }
 ]);
