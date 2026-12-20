@@ -187,3 +187,8 @@ summary.disc{font-size:13.5px;font-style:italic}
 .chip:hover{border-color:var(--acc)}
 .loupe{border-color:var(--acc)}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
+/* Two rows of drifting waves above the titlebar divider, drawn like the sea in the icon */
+.titlebar>:not(.waves){position:relative;z-index:1}
+.waves{position:absolute;left:0;right:0;bottom:0;height:40px;overflow:hidden;pointer-events:none}
+.wave{position:absolute;bottom:0;left:0;right:0;background-repeat:repeat-x;background-position:0 100%;will-change:transform;animation:wave-drift linear infinite}
+@keyframes wave-drift{to{transform:translateX(1280px)}}
