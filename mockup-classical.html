@@ -145,7 +145,9 @@ body{font-size:14.5px;line-height:1.5;background:var(--bg);font-variant-numeric:
 .titlebar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-bottom:1px solid var(--line)}
 .toolbar{background:var(--bg);-webkit-backdrop-filter:none;backdrop-filter:none;border-top:1px solid var(--line)}
 h1{font-size:21px;font-weight:600;letter-spacing:.04em;font-variant:small-caps}
-h1 img{border-radius:7px}
+h1 img{width:36px;height:36px;border-radius:9px}
+h1{gap:12px}
+.ver{margin-left:auto;font-size:13px}
 .ver{font-style:italic;letter-spacing:0;font-variant:normal}
 .pal,.file{background:var(--panel);border:1px solid var(--line);border-radius:14px}
 .pal{padding:22px 26px 24px}
@@ -204,7 +206,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
 <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 11V3M4.500 6.500 8 3l3.500 3.500M3 13.500h10"/></symbol>
 <symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
 </defs></svg>
-<header class="titlebar"><h1><img src="icons/icon-192.png" alt=""><span>OhSeeArr</span><small class="ver">v1.0.0</small></h1><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<header class="titlebar"><h1><img src="icons/icon-192.png" alt=""><span>OhSeeArr</span></h1><small class="ver">v1.0.0</small><button class="btn" id="install" type="button" hidden>Install app</button></header>
 <div class="scroll" id="scroll"><main class="app">
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
