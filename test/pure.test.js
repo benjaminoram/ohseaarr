@@ -8,6 +8,7 @@ import { formatSize } from "../js/format.js";
 import { planThreads, makeLimiter } from "../js/concurrency.js";
 import { createRow, heightAt, surfacePoints, breakerTips, spawnSpray, stepSpray } from "../js/ui/waves.js";
 import { WAVE_ROWS } from "../js/constants.js";
+import { restorableBounds } from "../js/ui/window.js";
 
 describe("vote", () => {
   it("measures edit distance and similarity", () => {
@@ -158,5 +159,27 @@ describe("waves", () => {
     expect(spray[0].x).toBeGreaterThan(x0);
     for (let i = 0; i < 40; i++) stepSpray(spray, 0.1, 30);
     expect(spray.length).toBe(0);
+  });
+});
+
+describe("restorableBounds", () => {
+  const screen = { availLeft: 0, availTop: 25, availWidth: 1440, availHeight: 875 };
+  it("keeps bounds that fit the screen", () => {
+    expect(restorableBounds({ x: 100, y: 80, width: 900, height: 700 }, screen)).toEqual({ x: 100, y: 80, width: 900, height: 700 });
+  });
+  it("shrinks to the screen and pulls the window back on screen", () => {
+    expect(restorableBounds({ x: 3000, y: -50, width: 2000, height: 1200 }, screen)).toEqual({ x: 0, y: 25, width: 1440, height: 875 });
+    expect(restorableBounds({ x: 1400, y: 800, width: 800, height: 600 }, screen)).toEqual({ x: 640, y: 300, width: 800, height: 600 });
+  });
+  it("leaves position and size alone across several screens", () => {
+    expect(restorableBounds({ x: 2000, y: -300, width: 1800, height: 1000 }, { ...screen, isExtended: true })).toEqual({ x: 2000, y: -300, width: 1800, height: 1000 });
+  });
+  it("enforces a minimum size", () => {
+    expect(restorableBounds({ x: 0, y: 25, width: 10, height: 10 }, screen)).toMatchObject({ width: 360, height: 400 });
+  });
+  it("ignores missing or broken values", () => {
+    expect(restorableBounds(null, screen)).toBeNull();
+    expect(restorableBounds({ x: "1", y: 0, width: 800, height: 600 }, screen)).toBeNull();
+    expect(restorableBounds({ x: 0, y: 0, width: NaN, height: 600 }, screen)).toBeNull();
   });
 });
