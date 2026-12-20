@@ -1,88 +1,45 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
 <defs>
-  <radialGradient id="bg" cx="50%" cy="25%" r="85%">
-    <stop offset="0" stop-color="#7fd0ec"/><stop offset=".5" stop-color="#2e86b3"/><stop offset="1" stop-color="#0d3c5e"/>
-  </radialGradient>
-  <linearGradient id="w1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#6ccbe9"/><stop offset="1" stop-color="#2b84b2"/></linearGradient>
-  <linearGradient id="w2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a86b8"/><stop offset="1" stop-color="#124a72"/></linearGradient>
-  <linearGradient id="w3" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#145a88"/><stop offset="1" stop-color="#06233b"/></linearGradient>
-  <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#fff" stop-opacity=".38"/><stop offset="1" stop-color="#fff" stop-opacity="0"/>
-  </linearGradient>
-  <linearGradient id="felt" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#55555e"/><stop offset=".45" stop-color="#26262e"/><stop offset="1" stop-color="#0c0c10"/>
-  </linearGradient>
-  <linearGradient id="brim" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#4a4a54"/><stop offset=".35" stop-color="#2a2a32"/><stop offset="1" stop-color="#0e0e12"/>
-  </linearGradient>
-  <linearGradient id="brass" x1="0" y1="0" x2="1" y2="1">
-    <stop offset="0" stop-color="#fff0b5"/><stop offset=".25" stop-color="#e2a93a"/><stop offset=".55" stop-color="#8a5510"/><stop offset=".8" stop-color="#e9be55"/><stop offset="1" stop-color="#7a4a0e"/>
-  </linearGradient>
-  <linearGradient id="wood" x1="0" y1="0" x2="0" y2="1">
-    <stop offset="0" stop-color="#3a1a08"/><stop offset=".35" stop-color="#8a4a1e"/><stop offset=".55" stop-color="#b56b33"/><stop offset="1" stop-color="#4a220b"/>
-  </linearGradient>
-  <radialGradient id="glass" cx="35%" cy="30%" r="75%">
-    <stop offset="0" stop-color="#e8fbff" stop-opacity=".45"/><stop offset=".6" stop-color="#9fd8ee" stop-opacity=".1"/><stop offset="1" stop-color="#0b3a55" stop-opacity=".35"/>
-  </radialGradient>
   <filter id="shadow" x="-30%" y="-30%" width="160%" height="170%">
-    <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#00182a" flood-opacity=".5"/>
+    <feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#00182a" flood-opacity=".45"/>
   </filter>
   <clipPath id="tileClip"><rect x="40" y="40" width="944" height="944" rx="212"/></clipPath>
   <clipPath id="lensClip"><circle cx="615" cy="615" r="168"/></clipPath>
-
-  <!-- sea: background with rolling waves -->
   <g id="sea">
-    <rect x="-200" y="-200" width="1424" height="1424" fill="url(#bg)"/>
-    <path d="M-200 560 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 V 1200 H -200 Z" fill="url(#w1)" opacity=".9"/>
-    <path d="M-200 560 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="7" stroke-linecap="round"/>
-    <path d="M-200 690 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 V 1200 H -200 Z" fill="url(#w2)" opacity=".85"/>
-    <path d="M-200 690 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="8" stroke-linecap="round"/>
-    <path d="M-200 820 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 V 1200 H -200 Z" fill="url(#w3)"/>
-    <path d="M-200 820 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0" fill="none" stroke="#e9fbff" stroke-opacity=".6" stroke-width="9" stroke-linecap="round"/>
+    <rect x="-200" y="-200" width="1424" height="1424" fill="#4ba9d6"/>
+    <path d="M-200 560 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 V 1200 H -200 Z" fill="#3593c4"/>
+    <path d="M-200 560 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0 q 64 -26 128 0 t 128 0" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="8" stroke-linecap="round"/>
+    <path d="M-200 690 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 V 1200 H -200 Z" fill="#22749f"/>
+    <path d="M-200 690 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0 q 75 -32 150 0 t 150 0" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="9" stroke-linecap="round"/>
+    <path d="M-200 820 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 V 1200 H -200 Z" fill="#15527a"/>
+    <path d="M-200 820 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0 q 85 -36 170 0 t 170 0" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="10" stroke-linecap="round"/>
   </g>
-
-  <!-- hat (no skull, no gold trim), tilted -->
   <g id="hat0">
-    <path d="M322 380 C 316 236 414 178 512 176 C 610 178 708 236 702 380 Z" fill="url(#felt)"/>
-    <path d="M392 262 C 430 220 472 204 512 200 C 470 226 432 270 414 340 Z" fill="#fff" opacity=".14"/>
-    <path d="M150 470 C 300 640 724 640 874 470 C 820 650 660 700 512 700 C 364 700 204 650 150 470 Z" fill="#08080b"/>
-    <path d="M108 262 C 190 300 260 338 336 330 C 410 322 440 260 512 258 C 584 260 614 322 688 330 C 764 338 834 300 916 262 C 912 470 760 640 512 660 C 264 640 112 470 108 262 Z" fill="url(#brim)"/>
-    <!-- felt edge highlight in place of the trim -->
-    <path d="M108 262 C 190 300 260 338 336 330 C 410 322 440 260 512 258 C 584 260 614 322 688 330 C 764 338 834 300 916 262" fill="none" stroke="#6a6a76" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-    <path d="M150 330 C 210 360 270 380 336 376 C 420 370 450 312 512 306" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="12" stroke-linecap="round"/>
-    <path d="M220 460 C 300 560 420 600 512 606" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="16" stroke-linecap="round"/>
+    <path d="M322 380 C 316 236 414 178 512 176 C 610 178 708 236 702 380 Z" fill="#383842"/>
+    <path d="M150 470 C 300 640 724 640 874 470 C 820 650 660 700 512 700 C 364 700 204 650 150 470 Z" fill="#111116"/>
+    <path d="M108 262 C 190 300 260 338 336 330 C 410 322 440 260 512 258 C 584 260 614 322 688 330 C 764 338 834 300 916 262 C 912 470 760 640 512 660 C 264 640 112 470 108 262 Z" fill="#24242c"/>
+    <path d="M108 262 C 190 300 260 338 336 330 C 410 322 440 260 512 258 C 584 260 614 322 688 330 C 764 338 834 300 916 262" fill="none" stroke="#50505c" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
   </g>
   <g id="hat"><g transform="translate(478 468) rotate(-45) scale(.962) translate(-512 -440)"><use href="#hat0"/></g></g>
 </defs>
-
-<g clip-path="url(#tileClip)">
-  <use href="#sea"/>
-  <g transform="translate(512 512) scale(1) translate(-512 -512)">
+<g clip-path="url(#tileClip)"><use href="#sea"/>
+  <g id="content" transform="translate(512 512) scale(1) translate(-512 -512)">
     <use href="#hat" filter="url(#shadow)"/>
-
-    <!-- magnifying glass -->
     <g filter="url(#shadow)">
       <g transform="translate(615 615) rotate(45) scale(1.050)">
-        <rect x="170" y="-26" width="64" height="52" rx="8" fill="url(#brass)"/>
-        <rect x="226" y="-32" width="172" height="64" rx="32" fill="url(#wood)"/>
-        <rect x="240" y="-24" width="144" height="10" rx="5" fill="#fff" opacity=".18"/>
+        <rect x="170" y="-26" width="64" height="52" rx="6" fill="#c98d2a"/>
+        <rect x="226" y="-32" width="172" height="64" rx="32" fill="#8a4a1e"/>
       </g>
       <g clip-path="url(#lensClip)">
         <g transform="translate(615 615) scale(1.45) translate(-615 -615)">
           <g transform="translate(512 512) scale(1) translate(-512 -512)"><use href="#sea"/></g>
           <use href="#hat"/>
         </g>
-        <circle cx="615" cy="615" r="168" fill="url(#glass)"/>
-        <path d="M489 551.16 A 136.08 136.08 0 0 1 615 478.91999999999996" fill="none" stroke="#fff" stroke-opacity=".75" stroke-width="16" stroke-linecap="round"/>
-        <ellipse cx="531" cy="531" rx="38" ry="20" transform="rotate(-40 531 531)" fill="#fff" opacity=".35"/>
+        <circle cx="615" cy="615" r="168" fill="#c8eefc" opacity=".22"/>
+        <path d="M494.04 554.52 A 134.4 134.4 0 0 1 606.6 480.6" fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="16" stroke-linecap="round"/>
       </g>
-      <circle cx="615" cy="615" r="186" fill="none" stroke="url(#brass)" stroke-width="36"/>
-      <circle cx="615" cy="615" r="204" fill="none" stroke="#5a3608" stroke-width="3" opacity=".7"/>
-      <circle cx="615" cy="615" r="168" fill="none" stroke="#3a2205" stroke-width="4" opacity=".6"/>
-      <path d="M463.79999999999995 510.84000000000003 A 186 186 0 0 1 635.16 431" fill="none" stroke="#fff8d8" stroke-opacity=".7" stroke-width="8" stroke-linecap="round"/>
+      <circle cx="615" cy="615" r="186" fill="none" stroke="#e2a63b" stroke-width="36"/>
+      <circle cx="615" cy="615" r="168" fill="none" stroke="#b07820" stroke-width="6"/>
     </g>
-  </g>
-  <path d="M40 40 H 984 V 380 C 760 450 264 450 40 380 Z" fill="url(#gloss)" opacity=".45"/>
-</g>
-<rect x="41.5" y="41.5" width="941" height="941" rx="211" fill="none" stroke="#000" stroke-opacity=".25" stroke-width="3"/>
+  </g></g>
 </svg>

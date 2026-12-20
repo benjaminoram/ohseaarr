@@ -15,6 +15,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-app
 .app{max-width:1040px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:10px}
 .top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
 h1{font-size:16px;margin:0}
+.top .logo{align-self:center;margin-right:-4px}
 .top .sub{color:#445}
 .pal{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
 .hd{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:0 0 2px 2px}
@@ -130,7 +131,7 @@ select.ctl{padding-right:4px}
 <symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
 </defs></svg>
 <main class="app">
-<header class="top"><h1>Scan to searchable PDF</h1><span class="sub">Local OCR, handwriting models and a review step. Nothing leaves this tab unless you add a Claude key.</span><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<header class="top"><img class="logo" src="icons/logo.svg" alt="" width="34" height="34"><h1>Scan to searchable PDF</h1><span class="sub">Local OCR, handwriting models and a review step. Nothing leaves this tab unless you add a Claude key.</span><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
 <section class="pal" id="s-files">
