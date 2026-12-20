@@ -6,6 +6,8 @@ import { composeName, safeName, nameParts, downloadName } from "../js/naming.js"
 import { toWinAnsi } from "../js/pdf/build.js";
 import { formatSize } from "../js/format.js";
 import { planThreads, makeLimiter } from "../js/concurrency.js";
+import { wavePath } from "../js/ui/waves.js";
+import { WAVE_ROWS, WAVE_TILE_WIDTH } from "../js/constants.js";
 
 describe("vote", () => {
   it("measures edit distance and similarity", () => {
@@ -119,5 +121,23 @@ describe("makeLimiter", () => {
     const limit = makeLimiter(1);
     await expect(limit(async () => { throw new Error("x"); })).rejects.toThrow("x");
     await expect(limit(async () => 7)).resolves.toBe(7);
+  });
+});
+
+describe("wavePath", () => {
+  const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
+  it("is deterministic for a seed, differs between seeds, and ends at the baseline so tiles join", () => {
+    const row = WAVE_ROWS[0];
+    expect(wavePath(row, seeded(1))).toBe(wavePath(row, seeded(1)));
+    expect(wavePath(row, seeded(1))).not.toBe(wavePath(row, seeded(2)));
+    const d = wavePath(row, seeded(3));
+    expect(d.startsWith(`M0 ${row.baseline}`)).toBe(true);
+    expect(d.endsWith(`${WAVE_TILE_WIDTH} ${row.baseline}`)).toBe(true);
+  });
+  it("keeps every point inside the row's height", () => {
+    for (const row of WAVE_ROWS) for (let seed = 1; seed <= 20; seed++) {
+      const nums = wavePath(row, seeded(seed)).replace(/[MC]/g, " ").split(/\s+/).filter(Boolean).map(Number);
+      for (let i = 1; i < nums.length; i += 2) { expect(nums[i]).toBeGreaterThanOrEqual(0); expect(nums[i]).toBeLessThanOrEqual(row.height); }
+    }
   });
 });

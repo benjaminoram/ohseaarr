@@ -12,6 +12,7 @@ import { createCard, syncCard, showProgress, downloadBlob } from "./ui/cards.js"
 import { renderTiles, initTiles } from "./ui/tiles.js";
 import { buildChecker, clearChecker } from "./ui/checker.js";
 import { initScrollbarOffset } from "./ui/layout.js";
+import { initWaves } from "./ui/waves.js";
 
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
 
@@ -175,3 +176,4 @@ wireControls();
 wireDropZone();
 wireShortcuts();
 initScrollbarOffset();
+initWaves();

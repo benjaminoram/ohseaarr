@@ -76,3 +76,11 @@ export const CHECKER_CONTEXT_OPTIONS = [["0", "Line"], ["1", "±1 line"], ["3", 
 /* ---- storage ---- */
 export const SETTINGS_KEY = "ohseearr-settings-v2";
 export const LEGACY_SETTINGS_KEY = "ohseearr-settings-v1";
+
+/* ---- title bar waves (see ui/waves.js); sizes and speed are in px and px/s ---- */
+export const WAVE_TILE_WIDTH = 1280;     // one random pattern, repeated; the drift loops after this distance
+export const WAVE_CURL_CHANCE = 0.3;    // share of crests that curl over
+export const WAVE_ROWS = Object.freeze([
+  { name: "back",  height: 40, baseline: 24, amp: 12, swell: 150, speed: 14, fill: "#c4e0f2", reverse: false },
+  { name: "front", height: 30, baseline: 18, amp: 9, swell: 105, speed: 18, fill: "#a8d3ee", reverse: true }
+]);
