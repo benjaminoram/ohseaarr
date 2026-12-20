@@ -5,8 +5,8 @@ import { keywordTitle, extractiveSummary } from "../js/text/keywords.js";
 import { composeName, safeName, nameParts, downloadName } from "../js/naming.js";
 import { toWinAnsi } from "../js/pdf/build.js";
 import { formatSize } from "../js/format.js";
-import { wavePath } from "../js/ui/waves.js";
-import { WAVE_ROWS, WAVE_TILE_WIDTH } from "../js/constants.js";
+import { swellProfile, swellSegment, advanceRow, rowPath } from "../js/ui/waves.js";
+import { WAVE_ROWS } from "../js/constants.js";
 
 describe("vote", () => {
   it("measures edit distance and similarity", () => {
@@ -92,20 +92,33 @@ describe("formatSize", () => {
   });
 });
 
-describe("wavePath", () => {
+describe("waves", () => {
   const seeded = seed => () => (seed = (seed * 1664525 + 1013904223) % 4294967296) / 4294967296;
-  it("is deterministic for a seed, differs between seeds, and ends at the baseline so tiles join", () => {
-    const row = WAVE_ROWS[0];
-    expect(wavePath(row, seeded(1))).toBe(wavePath(row, seeded(1)));
-    expect(wavePath(row, seeded(1))).not.toBe(wavePath(row, seeded(2)));
-    const d = wavePath(row, seeded(3));
-    expect(d.startsWith(`M0 ${row.baseline}`)).toBe(true);
-    expect(d.endsWith(`${WAVE_TILE_WIDTH} ${row.baseline}`)).toBe(true);
-  });
-  it("keeps every point inside the row's height", () => {
-    for (const row of WAVE_ROWS) for (let seed = 1; seed <= 20; seed++) {
-      const nums = wavePath(row, seeded(seed)).replace(/[MC]/g, " ").split(/\s+/).filter(Boolean).map(Number);
-      for (let i = 1; i < nums.length; i += 2) { expect(nums[i]).toBeGreaterThanOrEqual(0); expect(nums[i]).toBeLessThanOrEqual(row.height); }
+  it("starts and ends each cycle as the same low swell, so the loop is seamless", () => {
+    for (const breaks of [true, false]) {
+      const a = swellProfile(0, breaks), b = swellProfile(1, breaks);
+      expect(a.h).toBeCloseTo(b.h); expect(a.pk).toBeCloseTo(b.pk); expect(b.c).toBe(0);
     }
+  });
+  it("curls only on a breaking swell, and the curl peaks before it crashes", () => {
+    expect(swellProfile(0.6, false).c).toBe(0);
+    expect(swellProfile(0.7, true).c).toBeGreaterThan(0.9);
+    expect(swellProfile(0.97, true).c).toBeLessThan(0.2);
+    expect(swellProfile(0.97, true).h).toBeLessThan(0.3);
+  });
+  it("ends each swell segment on the baseline and stays inside the row", () => {
+    for (const row of WAVE_ROWS) for (let i = 0; i <= 20; i++) for (const breaks of [true, false]) {
+      const seg = swellSegment(100, row.swell, row.baseline, row.amp * 1.35, i / 20, breaks);
+      const nums = seg.replace(/C/g, " ").split(/\s+/).filter(Boolean).map(Number);
+      expect(nums.at(-2)).toBeCloseTo(100 + row.swell); expect(nums.at(-1)).toBe(row.baseline);
+      for (let k = 1; k < nums.length; k += 2) { expect(nums[k]).toBeGreaterThanOrEqual(0); expect(nums[k]).toBeLessThanOrEqual(row.height); }
+    }
+  });
+  it("keeps a row covering the width as it travels", () => {
+    const row = WAVE_ROWS[0], state = { swells: [] }, rng = seeded(7);
+    for (let t = 0; t < 600; t++) advanceRow(state, row, 0.1, 1000, rng);
+    expect(state.swells[0].x).toBeLessThanOrEqual(0);
+    expect(rowPath(state, row, 1000).end).toBeGreaterThanOrEqual(1000);
+    expect(state.swells.length).toBeLessThan(20);
   });
 });
