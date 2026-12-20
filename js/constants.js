@@ -73,5 +73,5 @@ export const LEGACY_SETTINGS_KEY = "ohseearr-settings-v1";
 export const WAVE_BREAK_CHANCE = 0.55;   // share of swells that rise and then crash; the rest just swell and subside
 export const WAVE_ROWS = Object.freeze([
   { name: "back",  height: 40, baseline: 24, amp: 12, swell: 150, speed: 14, period: [7, 11], fill: "#c4e0f2", reverse: false },
-  { name: "front", height: 30, baseline: 18, amp: 9,  swell: 105, speed: 18, period: [5, 8],  fill: "#a8d3ee", reverse: true }
+  { name: "front", height: 30, baseline: 18, amp: 9,  swell: 105, speed: 18, period: [5, 8],  fill: "#a8d3ee", reverse: false }
 ]);
