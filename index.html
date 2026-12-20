@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#26803f">
+<meta name="theme-color" content="#f2f4f7">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -11,17 +11,27 @@
 <style>
 :root{--bg:#f2f4f7;--panel:#fff;--ink:#1c2433;--mute:#667085;--line:#d9dee7;--acc:#26803f;--accbg:#dde8e0;--warn:#b45309;--warnbg:#fbeedd;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-.app{max-width:900px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:16px}
-.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
-h1{font-size:24px;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:12px}
-h1 img{width:40px;height:40px;border-radius:9px}
-.ver{font-size:11px;font-weight:400;color:var(--mute);align-self:flex-end;margin-bottom:4px}
+html,body{height:100%}
+html{overscroll-behavior:none;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"SF Pro Text","Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;cursor:default;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+input,textarea,select,.fname,.meta,.summ,.ctxbody,.ctxtext,#preview,#status,.txt,.nothing{-webkit-user-select:text;user-select:text}
+button,summary,label,.tile{cursor:default}
+select,input[type=range]{cursor:pointer}
+input[type=text],input[type=password],input[type=number]{cursor:text}
+.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scroll-behavior:smooth;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left))}
+.titlebar{flex:none;display:flex;align-items:center;gap:12px;height:env(titlebar-area-height,52px);min-height:44px;padding:0 16px 0 max(16px,env(titlebar-area-x,0px));padding-top:env(safe-area-inset-top);background:rgba(242,244,247,.82);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid var(--line);-webkit-app-region:drag;app-region:drag;position:relative;z-index:10}
+.titlebar button,.titlebar a{-webkit-app-region:no-drag;app-region:no-drag}
+.toolbar{flex:none;display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:10px max(16px,env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:rgba(255,255,255,.86);-webkit-backdrop-filter:saturate(180%) blur(14px);backdrop-filter:saturate(180%) blur(14px);border-top:1px solid var(--line);z-index:10}
+.toolbar #status{flex:1;min-width:140px;margin:0;order:5;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.app{max-width:min(1100px,100%);margin:0 auto;padding:18px 0 28px;display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+h1{font-size:17px;font-weight:700;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:9px}
+h1 img{width:28px;height:28px;border-radius:6px}
+.ver{font-size:11px;font-weight:400;color:var(--mute)}
 .pal{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .hd{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#000;margin:0 0 8px}
 .hd .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700;flex:none}
 .pal>.fields,.pal>.row,.pal>.tiles,.pal>#drop{margin-top:14px}
-.opts{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 18px}
+.opts{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:8px 18px}
 summary.disc{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding:2px 0;user-select:none}
 summary.disc::-webkit-details-marker{display:none}
 summary.disc::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s;flex:none;margin:0 4px 0 2px}
@@ -48,7 +58,7 @@ select.ctl{padding-right:4px}
 #drop.over{border-color:var(--acc);background:var(--accbg)}
 #drop b{font-weight:600}
 #drop span{color:var(--mute)}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 20px;align-items:end}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:12px 20px;align-items:end}
 .fld{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#344054}
 .fld .ctl{width:100%}
 .fld.inline{flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:400;color:var(--ink)}
@@ -65,7 +75,7 @@ select.ctl{padding-right:4px}
 .tiles.dragging .tile:not(.drag){pointer-events:none}
 #preview{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#f8fafc;border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin-top:6px;color:#334}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#status{color:#334;min-height:1.4em;margin-top:6px;font-size:12px}
+#status{color:#334;min-height:1.4em;font-size:12px}
 .file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .fhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
 .fname{font-weight:700;font-size:14px;word-break:break-all}
@@ -122,7 +132,10 @@ select.ctl{padding-right:4px}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .kbd{font-size:11px;color:var(--mute);margin-left:6px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#status:empty{display:none}
+@media (max-width:560px){.toolbar #status{order:0;flex-basis:100%}}
+@media (display-mode:browser){.titlebar{height:52px}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.scroll{scroll-behavior:auto}}
 </style>
 </head>
 <body>
@@ -134,8 +147,8 @@ select.ctl{padding-right:4px}
 <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 11V3M4.500 6.500 8 3l3.500 3.500M3 13.500h10"/></symbol>
 <symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
 </defs></svg>
-<main class="app">
-<header class="top"><h1><img src="icons/icon-192.png" alt=""><span>OhSeeArr</span><small class="ver">v1.0.0</small></h1><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<header class="titlebar"><h1><img src="icons/icon-192.png" alt=""><span>OhSeeArr</span><small class="ver">v1.0.0</small></h1><button class="btn" id="install" type="button" hidden style="margin-left:auto">Install app</button></header>
+<div class="scroll" id="scroll"><main class="app">
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
 <section class="pal" id="s-files">
@@ -143,6 +156,7 @@ select.ctl{padding-right:4px}
   <details><summary class="disc">About this step</summary><div class="ctxbody">
     <p>Drop one or more scanned PDFs. They are read in this browser and are not uploaded anywhere.</p>
     <p>Each output keeps your original scan exactly as it was and adds an invisible text layer on top, so the PDF looks the same but can be searched and copied.</p>
+    <p>Files are processed one after another when you press Make searchable. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
   </div></details>
   <label id="drop" for="fileinput">
     <svg class="ico"><use href="#i-up"/></svg><b>Drop scanned PDFs here, or click to choose</b><span>several at once is fine</span>
@@ -212,22 +226,15 @@ select.ctl{padding-right:4px}
   <div class="row"><button class="btn" id="applynames" type="button">Apply to finished files</button></div>
 </section>
 
-<section class="pal" id="s-run">
-  <div class="hd"><span class="n">4</span>Run</div>
-  <details><summary class="disc">About running</summary><div class="ctxbody">
-    <p>Files are processed one after another. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
-  </div></details>
-  <div class="row">
-    <button class="btn pri" id="go" disabled>Make searchable</button>
-    <button class="btn" id="stop" hidden>Stop</button>
-    <button class="btn" id="zip" hidden>Download all (.zip)</button>
-    <button class="btn" id="resetset" type="button" style="margin-left:auto">Reset saved settings</button>
-  </div>
+<div id="results" style="display:grid;gap:16px"></div>
+</main></div>
+<footer class="toolbar" id="s-run">
+  <button class="btn pri" id="go" disabled title="Run OCR on all queued files (Cmd/Ctrl+Enter)">Make searchable</button>
+  <button class="btn" id="stop" hidden>Stop</button>
+  <button class="btn" id="zip" hidden>Download all (.zip)</button>
   <div id="status" role="status" aria-live="polite"></div>
-</section>
-
-<div id="results" style="display:grid;gap:10px"></div>
-</main>
+  <button class="btn" id="resetset" type="button" style="margin-left:auto">Reset saved settings</button>
+</footer>
 
 <script>
 /* app install and offline: kept separate so it works even if a library fails to load */
@@ -898,6 +905,14 @@ document.addEventListener("change", saveSettings);
 $("resetset").addEventListener("click", () => { try { localStorage.removeItem(SKEY); } catch (e) {} location.reload(); });
 applySaved();
 renderTiles(); refreshNames(false);
+/* app-like behaviour: drop anywhere, Cmd/Ctrl+O to open, Cmd/Ctrl+Enter to run */
+["dragover", "drop"].forEach(t => addEventListener(t, e => { if (e.target.closest && e.target.closest("#drop")) return; if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); if (t === "drop") addFiles(e.dataTransfer.files); } }));
+addEventListener("keydown", e => {
+  if (!(e.metaKey || e.ctrlKey)) return;
+  if (e.key === "o") { e.preventDefault(); $("fileinput").click(); }
+  else if (e.key === "Enter" && !$("go").disabled) { e.preventDefault(); $("go").click(); }
+});
+if ("launchQueue" in window) launchQueue.setConsumer(async p => { const fs = []; for (const h of p.files || []) fs.push(await h.getFile()); if (fs.length) addFiles(fs); });
 
 
 

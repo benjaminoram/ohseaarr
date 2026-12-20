@@ -1,12 +1,14 @@
 {
-  "name": "Scan to searchable PDF",
-  "short_name": "Scan OCR",
+  "name": "OhSeeArr",
+  "short_name": "OhSeeArr",
   "description": "Local OCR and handwriting recognition that turns scanned PDFs into searchable PDFs.",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#cfd4dd",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "background_color": "#f2f4f7",
   "theme_color": "#26803f",
+  "file_handlers": [{ "action": "./index.html", "accept": { "application/pdf": [".pdf"] } }],
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
