@@ -7,6 +7,14 @@
     note.hidden = false;
   } else if ("serviceWorker" in navigator) {
     navigator.serviceWorker.register("sw.js").catch(e => console.warn("Service worker not registered", e));
+    // The service worker adds the headers that make the page cross-origin isolated (multi-threaded models), but only
+    // pages it controls get them. Reload once when it takes over, unless files are already loaded (see app.js).
+    navigator.serviceWorker.addEventListener("controllerchange", () => {
+      const canReload = typeof window.ohseaarrCanReload === "function" ? window.ohseaarrCanReload() : true;
+      if (window.crossOriginIsolated || !canReload || sessionStorage.getItem("ohseaarr-isolation-reload")) return;
+      sessionStorage.setItem("ohseaarr-isolation-reload", "1");
+      location.reload();
+    });
   }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let installEvent = null;

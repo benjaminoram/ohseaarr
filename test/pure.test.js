@@ -5,6 +5,7 @@ import { keywordTitle, extractiveSummary } from "../js/text/keywords.js";
 import { composeName, safeName, nameParts, downloadName } from "../js/naming.js";
 import { toWinAnsi } from "../js/pdf/build.js";
 import { formatSize } from "../js/format.js";
+import { planThreads, makeLimiter } from "../js/concurrency.js";
 import { wavePath } from "../js/ui/waves.js";
 import { WAVE_ROWS, WAVE_TILE_WIDTH } from "../js/constants.js";
 
@@ -89,6 +90,37 @@ describe("formatSize", () => {
   it("formats KB and MB", () => {
     expect(formatSize(2048)).toBe("2 KB");
     expect(formatSize(3 * 1048576)).toBe("3.0 MB");
+  });
+});
+
+describe("planThreads", () => {
+  it("gives Tesseract about half the cores, up to its cap", () => {
+    expect(planThreads({ cores: 8, isolated: false, webGpu: false }).tesseractWorkers).toBe(4);
+    expect(planThreads({ cores: 2, isolated: false, webGpu: false }).tesseractWorkers).toBe(1);
+    expect(planThreads({ cores: 32, isolated: false, webGpu: false }).tesseractWorkers).toBe(4);
+  });
+  it("uses one multi-threaded model worker when isolated, else a few single-threaded ones", () => {
+    expect(planThreads({ cores: 8, isolated: true, webGpu: false })).toMatchObject({ modelWorkers: 1, modelThreads: 4 });
+    expect(planThreads({ cores: 4, isolated: true, webGpu: false })).toMatchObject({ modelWorkers: 1, modelThreads: 3 });
+    expect(planThreads({ cores: 8, isolated: false, webGpu: false })).toMatchObject({ modelWorkers: 2, modelThreads: 1 });
+    expect(planThreads({ cores: 2, isolated: false, webGpu: false })).toMatchObject({ modelWorkers: 1, modelThreads: 1 });
+    expect(planThreads({ cores: 8, isolated: false, webGpu: true })).toMatchObject({ modelWorkers: 1, modelThreads: 1 });
+  });
+});
+
+describe("makeLimiter", () => {
+  it("never runs more than the limit at once and returns each result", async () => {
+    const limit = makeLimiter(2);
+    let running = 0, peak = 0;
+    const task = v => async () => { running++; peak = Math.max(peak, running); await new Promise(r => setTimeout(r, 5)); running--; return v; };
+    const out = await Promise.all([1, 2, 3, 4, 5].map(v => limit(task(v))));
+    expect(out).toEqual([1, 2, 3, 4, 5]);
+    expect(peak).toBe(2);
+  });
+  it("keeps going after a task fails", async () => {
+    const limit = makeLimiter(1);
+    await expect(limit(async () => { throw new Error("x"); })).rejects.toThrow("x");
+    await expect(limit(async () => 7)).resolves.toBe(7);
   });
 });
 

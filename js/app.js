@@ -20,6 +20,8 @@ const files = [];                 // every file record, in the order added
 const run = { active: false, stopRequested: false };
 
 onStatus(text => { $("status").textContent = text; });
+// pwa.js reloads the page once to become cross-origin isolated; never while files are loaded.
+window.ohseaarrCanReload = () => files.length === 0;
 
 /* ---------- run controls ---------- */
 function updateRunControls() {
