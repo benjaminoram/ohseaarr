@@ -160,7 +160,8 @@ function wireControls() {
   $("go").addEventListener("click", runAll);
   $("stop").addEventListener("click", () => { run.stopRequested = true; reportStatus("Stopping after the current step..."); });
   $("zip").addEventListener("click", downloadAllAsZip);
-  $("resetSettings").addEventListener("click", () => { clearSavedSettings(); location.reload(); });
+  // The toolbar's reset button moves to the bottom of the page on narrow screens.
+  for (const id of ["resetSettings", "resetSettingsInline"]) $(id).addEventListener("click", () => { clearSavedSettings(); location.reload(); });
   // any form change is saved; the saver reads only the known settings fields
   document.addEventListener("input", saveSettings);
   document.addEventListener("change", saveSettings);

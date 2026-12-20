@@ -3,7 +3,7 @@
 // Model weights are cached separately by the model runtime in the browser's Cache Storage.
 // It also makes the app cross-origin isolated, which lets the model runtime use several threads: static hosts
 // cannot set the needed headers, so they are added here to every response from the app's own origin.
-const SHELL = "ohseearr-shell-817eff96f5", CDN = "ohseearr-cdn-v2";
+const SHELL = "ohseearr-shell-5639b4e846", CDN = "ohseearr-cdn-v2";
 const FILES = [
   "./",
   "css/app.css",

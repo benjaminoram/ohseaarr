@@ -16,6 +16,13 @@
       location.reload();
     });
   }
+  // iPhone and iPad Safari have no install prompt, so say how to add the app to the Home Screen.
+  const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = navigator.standalone || matchMedia("(display-mode: standalone)").matches;
+  if (location.protocol !== "file:" && isIos && !standalone) {
+    note.textContent = "To install on this device, tap the Share button, then Add to Home Screen.";
+    note.hidden = false;
+  }
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   let installEvent = null;
   addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvent = e; installButton.hidden = false; });

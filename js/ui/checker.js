@@ -27,7 +27,7 @@ export function buildChecker(f) {
   root.innerHTML = `<summary class="disc chkh"><span class="ttl">Check uncertain lines</span><span class="badge"></span></summary>
     <details><summary class="disc">About checking</summary><div class="ctxbody">
       <p>Lines on the left are the ones the readers disagreed on, or that were re-read and are worth a second look. Pick one, compare the image with the text, correct it if needed, then Accept. Accepted lines leave the "Needs checking" list.</p>
-      <p>Context controls how much of the page you see around the line, and optionally the text of the neighbouring lines. Hover the image for a magnifying loupe and use the mouse wheel to change its zoom.</p>
+      <p>Context controls how much of the page you see around the line, and optionally the text of the neighbouring lines. Hover the image for a magnifying loupe and use the mouse wheel to change its zoom; on a touchscreen, tap the image and drag.</p>
       <p>Keys: Up and Down move through the list, Enter accepts the line and moves on. After editing, use Rebuild PDF with my edits at the top of this card.</p>
     </div></details>
     <div class="ckbar"></div>
@@ -35,9 +35,9 @@ export function buildChecker(f) {
       <div><div class="empty" hidden></div><div class="detail" hidden>
         <div class="dmeta"><span class="where"></span><span class="tag"></span></div>
         <div class="ctxwrap"><canvas></canvas></div>
-        <div class="hintline">Hover the image to magnify. Mouse wheel changes the zoom<span class="zl"></span></div>
+        <div class="hintline"><span class="mouse-only">Hover the image to magnify. Mouse wheel changes the zoom<span class="zl"></span></span><span class="touch-only">Tap the image to magnify, then drag to move the loupe. Tap it again to close.</span></div>
         <div class="ctxtext above"></div>
-        <input class="big" type="text" aria-label="Text of this line" spellcheck="false">
+        <input class="big" type="text" aria-label="Text of this line" spellcheck="false" autocapitalize="off" autocorrect="off" enterkeyhint="next">
         <div class="ctxtext below"></div>
         <div class="chips"></div>
         <div class="acts"><button class="btn pri acc" type="button">Accept and next</button><button class="btn skip" type="button">Skip</button><span class="kbd">Enter accepts</span></div>
@@ -157,6 +157,7 @@ async function renderDetail(panel) {
 }
 async function drawView(panel) {
   const review = panel.sel, ui = panel.ui, tok = ++panel.token;
+  panel.hideLoupe?.();
   const pi = review && panel.f.pageImages[review.page]; if (!pi) { ui.wrap.hidden = true; return; }
   const bitmap = await getPageBitmap(panel, review.page); if (tok !== panel.token || !bitmap) return;
   ui.wrap.hidden = false;
@@ -176,9 +177,15 @@ async function drawView(panel) {
   panel.view = { bitmap, sx: reg.x0 * kx, sy: reg.y0 * ky, srcW: rw * kx, srcH: rh * ky, cssW, cssH };
 }
 function attachLoupe(panel) {
-  const ui = panel.ui, L = 160, dpr = Math.min(2, devicePixelRatio || 1);
+  const ui = panel.ui, L = 160, dpr = Math.min(2, devicePixelRatio || 1), FINGER_GAP = 28;
   const lens = h("canvas", "loupe"); lens.width = lens.height = L * dpr; lens.style.width = lens.style.height = L + "px"; ui.wrap.append(lens);
   let z = 3, raf = 0, last = null; ui.zl.textContent = " (now ×3)";
+  // With a mouse the loupe follows the pointer. With touch a tap opens it, a drag moves it, and it sits above the finger
+  // (fixed to the window, so a short crop does not clip it); another tap, or a tap elsewhere, closes it.
+  let touch = null;   // { opened, moved, x, y } while a touch is down on the image
+  const touchOn = () => ui.wrap.classList.contains("lens-on");
+  const hide = () => { last = null; lens.style.display = "none"; lens.classList.remove("fixed"); ui.wrap.classList.remove("lens-on"); };
+  panel.hideLoupe = hide;
   const draw = () => {
     raf = 0; const v = panel.view; if (!v || !last) return;
     const rc = ui.cv.getBoundingClientRect(), px = last.x - rc.left, py = last.y - rc.top;
@@ -187,10 +194,30 @@ function attachLoupe(panel) {
     const g = lens.getContext("2d"); g.fillStyle = "#fff"; g.fillRect(0, 0, lens.width, lens.height);
     g.imageSmoothingQuality = "high";
     g.drawImage(v.bitmap, v.sx + px * spx - sw / 2, v.sy + py * spy - sh / 2, sw, sh, 0, 0, lens.width, lens.height);
-    lens.style.left = px - L / 2 + "px"; lens.style.top = py - L / 2 + "px"; lens.style.display = "block";
+    if (touchOn()) {
+      const x = Math.max(4, Math.min(innerWidth - L - 4, last.x - L / 2)), above = last.y - L - FINGER_GAP;
+      lens.style.left = x + "px"; lens.style.top = (above >= 4 ? above : last.y + FINGER_GAP) + "px";
+    } else { lens.style.left = px - L / 2 + "px"; lens.style.top = py - L / 2 + "px"; }
+    lens.style.display = "block";
   };
   const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  ui.cv.addEventListener("pointermove", e => { last = { x: e.clientX, y: e.clientY }; kick(); });
-  ui.cv.addEventListener("pointerleave", () => { last = null; lens.style.display = "none"; });
+  ui.cv.addEventListener("pointerdown", e => {
+    if (e.pointerType !== "touch") return;
+    const opened = !touchOn();
+    if (opened) { ui.wrap.classList.add("lens-on"); lens.classList.add("fixed"); }
+    touch = { opened, moved: false, x: e.clientX, y: e.clientY }; last = { x: e.clientX, y: e.clientY }; kick();
+  });
+  ui.cv.addEventListener("pointermove", e => {
+    if (e.pointerType === "touch") { if (!touchOn()) return; if (touch && Math.hypot(e.clientX - touch.x, e.clientY - touch.y) > 6) touch.moved = true; }
+    last = { x: e.clientX, y: e.clientY }; kick();
+  });
+  ui.cv.addEventListener("pointerup", e => {
+    if (e.pointerType !== "touch" || !touch) return;
+    if (!touch.opened && !touch.moved) hide();
+    touch = null;
+  });
+  ui.cv.addEventListener("pointercancel", () => { touch = null; });
+  ui.cv.addEventListener("pointerleave", e => { if (e.pointerType !== "touch") hide(); });
+  document.addEventListener("pointerdown", e => { if (touchOn() && e.target !== ui.cv) hide(); });
   ui.cv.addEventListener("wheel", e => { if (!last) return; e.preventDefault(); z = Math.max(2, Math.min(8, z + (e.deltaY < 0 ? 0.5 : -0.5))); ui.zl.textContent = ` (now ×${z})`; kick(); }, { passive: false });
 }
