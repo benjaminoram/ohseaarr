@@ -73,6 +73,37 @@ select.ctl{padding-right:4px}
 .fact{display:flex;gap:6px;flex-wrap:wrap}
 .bar{height:4px;background:#d8dce5;border-radius:2px;margin:8px 0 2px;overflow:hidden}
 .bar i{display:block;height:100%;width:0;background:var(--acc)}
+/* detailed progress while a file is working */
+.prog{margin-top:8px;display:grid;gap:8px;font-size:12px}
+.ptime{color:var(--mute);font-variant-numeric:tabular-nums}
+.acts,.steps{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.act,.step{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(60px,140px) minmax(92px,auto);gap:2px 10px;align-items:center}
+.act{grid-template-columns:minmax(0,1fr) minmax(60px,140px) 44px}
+.act .slbl{color:var(--ink)}
+.slbl{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.scount{color:var(--mute);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.sbar{height:4px;background:#e4e7ee;border-radius:2px;overflow:hidden}
+.sbar i{display:block;height:100%;width:0;background:var(--acc);transition:width .25s}
+.sbar.busy i{width:30%!important;animation:busy 1.2s ease-in-out infinite alternate}
+@keyframes busy{from{margin-left:0}to{margin-left:70%}}
+.sdet{grid-column:2/-1;color:var(--mute);font-size:11px;margin-top:-2px}
+.sdot{width:10px;height:10px;border-radius:50%;border:1.5px solid #b8c0cc;box-sizing:border-box;justify-self:center}
+.step.pending .slbl{color:var(--mute)}
+.step.active .sdot{border-color:var(--acc);border-top-color:transparent;animation:spin .9s linear infinite}
+.step.active .slbl{font-weight:600}
+.step.done .sdot{background:var(--acc);border-color:var(--acc)}
+.step.done .sbar i{background:#9cc7a8}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.step.active .sdot,.sbar.busy i{animation:none}.step.active .sdot{border-top-color:var(--acc)}}
+.pstrip{display:flex;gap:2px;flex-wrap:wrap}
+.pstrip i,.pl i{display:inline-block;width:10px;height:14px;border-radius:2px;background:#e4e7ee;flex:none}
+.pl i{height:10px;margin-right:5px;vertical-align:-1px}
+.plegend{display:flex;flex-wrap:wrap;gap:2px 14px;color:var(--mute);font-size:11px;margin-top:5px}
+.pstrip i.rendering,.pl.rendering i{background:#b9cbe0}
+.pstrip i.tesseract,.pl.tesseract i{background:#4f7fb8}
+.pstrip i.read,.pl.read i{background:#a9d3d0}
+.pstrip i.handwriting,.pl.handwriting i{background:var(--warn)}
+.pstrip i.done,.pl.done i{background:var(--acc)}
 .summ{font-size:12px;margin:8px 0 4px;color:#334}
 .namebox{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:6px 0 8px}
 .namebox input{flex:1;min-width:0}

@@ -32,6 +32,7 @@
     <p>Drop one or more scanned PDFs. They are read in this browser and are not uploaded anywhere.</p>
     <p>Each output keeps your original scan exactly as it was and adds an invisible text layer on top, so the PDF looks the same but can be searched and copied.</p>
     <p>Files are processed one after another when you press the run button. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
+    <p>While a file is working, its card lists every step with how far it has got, the state of each page, any model downloads, and the time taken and left. Steps overlap: Tesseract reads ahead while the handwriting models and Claude work on earlier pages.</p>
   </div></details>
   <label id="drop" for="fileInput">
     <svg class="ico"><use href="#i-up"/></svg><b class="mouse-only">Drop scanned PDFs here, or click to choose</b><b class="touch-only">Tap to choose scanned PDFs</b><span>several at once is fine</span>

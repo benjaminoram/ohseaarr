@@ -3,7 +3,8 @@
 // (model-worker.js), so lines are read in parallel and the page stays responsive.
 // The summary model still runs on this thread through getTransformers().
 import { TRANSFORMERS_URL } from "../constants.js";
-import { reportStatus } from "../events.js";
+import { reportStatus, reportActivity } from "../events.js";
+import { downloadProgress } from "./download-progress.js";
 import { cpuCores, planThreads } from "../concurrency.js";
 import { chunkLine } from "./image.js";
 
@@ -29,7 +30,9 @@ export function getTransformers() {
 
 /** Download progress reporter for a model, shown in the status line. */
 export function downloadReporter(label) {
+  const overall = downloadProgress((fraction, finished) => reportActivity("download " + label, `Downloading ${label}`, fraction, finished));
   return p => {
+    overall(p);
     if (p.status === "progress" && p.file) reportStatus(`Downloading ${label}: ${p.file.split("/").pop()} ${Math.round(p.progress || 0)}%`);
     else if (p.status === "ready") reportStatus(`${label} ready`);
   };
@@ -48,6 +51,7 @@ function createPool(useWebGpu) {
     const slot = { w, busy: null };
     w.onmessage = ({ data }) => {
       if (data.type === "status") { reportStatus(data.text); return; }
+      if (data.type === "activity") { reportActivity(data.key, data.label, data.fraction, data.finished); return; }
       const job = slot.busy;
       if (!job || job.id !== data.id) return;   // e.g. the reply to "init", which is not a queued job
       slot.busy = null;

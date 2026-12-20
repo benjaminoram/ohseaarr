@@ -1,8 +1,9 @@
 // Runs the handwriting models (TrOCR and the vision-language model) off the page's main thread.
 // Messages in:  { id, kind: "init", threads }
 //               { id, kind: "trocr" | "vision", modelId, chunks: [{ data, width, height }], useWebGpu }
-// Messages out: { type: "status", text }  and  { type: "done", id, text } / { type: "done", id, error }
+// Messages out: { type: "status", text }, { type: "activity", key, label, fraction, finished }  and  { type: "done", id, text } / { type: "done", id, error }
 // The pool sends a worker one job at a time and waits for its "done" before sending the next.
+import { downloadProgress } from "./download-progress.js";
 import { TRANSFORMERS_URL, VISION_DTYPE_GPU, VISION_DTYPE_CPU, TROCR_MAX_NEW_TOKENS, VISION_MAX_NEW_TOKENS } from "../constants.js";
 
 let tf = null, threads = 1;
@@ -21,8 +22,12 @@ async function runtime() {
   return (tf = mod);
 }
 
+/** Reports a model download both as status text and as one activity with an overall fraction. */
 function downloadReporter(label) {
+  const overall = downloadProgress((fraction, finished) =>
+    postMessage({ type: "activity", key: "download " + label, label: `Downloading ${label}`, fraction, finished }));
   return p => {
+    overall(p);
     if (p.status === "progress" && p.file) status(`Downloading ${label}: ${p.file.split("/").pop()} ${Math.round(p.progress || 0)}%`);
     else if (p.status === "ready") status(`${label} ready`);
   };
