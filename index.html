@@ -132,6 +132,7 @@ select.ctl{padding-right:4px}
 .chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
 .kbd{font-size:11px;color:var(--mute);margin-left:6px}
+[hidden]{display:none!important}
 #status:empty{display:none}
 @media (max-width:560px){.toolbar #status{order:0;flex-basis:100%}}
 @media (display-mode:browser){.titlebar{height:52px}}
@@ -156,7 +157,7 @@ select.ctl{padding-right:4px}
   <details><summary class="disc">About this step</summary><div class="ctxbody">
     <p>Drop one or more scanned PDFs. They are read in this browser and are not uploaded anywhere.</p>
     <p>Each output keeps your original scan exactly as it was and adds an invisible text layer on top, so the PDF looks the same but can be searched and copied.</p>
-    <p>Files are processed one after another when you press Make searchable. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
+    <p>Files are processed one after another when you press the run button. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
   </div></details>
   <label id="drop" for="fileinput">
     <svg class="ico"><use href="#i-up"/></svg><b>Drop scanned PDFs here, or click to choose</b><span>several at once is fine</span>
@@ -164,8 +165,27 @@ select.ctl{padding-right:4px}
   </label>
 </section>
 
+<section class="pal" id="s-tasks">
+  <div class="hd"><span class="n">2</span>Tasks</div>
+  <details><summary class="disc">About these tasks</summary><div class="ctxbody">
+    <p>Choose what to do with each PDF. The two tasks are independent: use either one alone, or both together.</p>
+    <p><b>Make searchable</b> adds an invisible text layer so the PDF can be searched and copied.</p>
+    <p><b>Compress</b> re-renders every page as a smaller JPEG image at the chosen quality. It works well on scans. Because pages become images, any existing text layer or vector artwork in the original is flattened, so use Make searchable as well if you need searchable text. If the result would not be smaller than the original, the original pages are kept.</p>
+  </div></details>
+  <div class="opts">
+    <label class="fld inline"><input id="doOcr" type="checkbox" checked> Make searchable (OCR)</label>
+    <label class="fld inline"><input id="doComp" type="checkbox"> Compress PDF</label>
+  </div>
+  <div class="fields" id="compfields" hidden style="margin-top:12px">
+    <label class="fld">Compression level
+      <select id="cpreset" class="ctl"><option value="high">High quality (about 200 dpi)</option><option value="bal" selected>Balanced (about 150 dpi)</option><option value="small">Small (about 110 dpi)</option><option value="tiny">Smallest (about 90 dpi, lower quality)</option></select>
+    </label>
+    <label class="fld inline"><input id="cgray" type="checkbox"> Convert to greyscale</label>
+  </div>
+</section>
+
 <section class="pal" id="s-readers">
-  <div class="hd"><span class="n">2</span>Readers</div>
+  <div class="hd"><span class="n">3</span>Readers</div>
   <details><summary class="disc">About the readers</summary><div class="ctxbody">
     <p>Tesseract reads typed text and reports a confidence for every line. Lines below the doubt level, plus handwriting that Tesseract never detected, are cropped and read by a TrOCR handwriting model.</p>
     <p>If the readers disagree, the larger TrOCR base model reads the line, then optionally a small vision-language model. The reading most readers agree on wins. Lines nobody agrees on are flagged for you in the check panel.</p>
@@ -199,7 +219,7 @@ select.ctl{padding-right:4px}
 </section>
 
 <section class="pal" id="s-names">
-  <div class="hd"><span class="n">3</span>Output file names</div>
+  <div class="hd"><span class="n">4</span>Output file names</div>
   <details><summary class="disc">About file names</summary><div class="ctxbody">
     <p>Click a tile to include or leave out that part. Drag a tile left or right to change the order. With the keyboard, focus a tile and press Space to toggle, or Alt with the arrow keys to move it.</p>
     <p>The date is the first date found in the text, written as YYYY-MM-DD. Numeric dates such as 03/04/2024 follow the day or month order you choose below. If no date is found the name uses "undated".</p>
@@ -229,7 +249,7 @@ select.ctl{padding-right:4px}
 <div id="results" style="display:grid;gap:16px"></div>
 </main></div>
 <footer class="toolbar" id="s-run">
-  <button class="btn pri" id="go" disabled title="Run OCR on all queued files (Cmd/Ctrl+Enter)">Make searchable</button>
+  <button class="btn pri" id="go" disabled title="Process all queued files (Cmd/Ctrl+Enter)">Make searchable</button>
   <button class="btn" id="stop" hidden>Stop</button>
   <button class="btn" id="zip" hidden>Download all (.zip)</button>
   <div id="status" role="status" aria-live="polite"></div>
@@ -346,7 +366,7 @@ function syncCard(f) {
 }
 function setProg(f, pct, msg) { f.pct = pct; f.msg = msg; f.e.fill.style.width = Math.round(pct * 100) + "%"; f.e.meta.textContent = msg; f.e.bar.hidden = false; }
 function updateGo() {
-  $("go").disabled = running || !files.some(f => f.status === "queued" || f.status === "error");
+  $("go").disabled = running || !($("doOcr").checked || $("doComp").checked) || !files.some(f => f.status === "queued" || f.status === "error");
   $("zip").hidden = files.filter(f => f.out).length < 2;
 }
 
@@ -403,6 +423,20 @@ function chunkLine(c) {
   }
   return out;
 }
+
+/* ---------- Compression ---------- */
+async function addCompPage(doc, canvas, wPt, hPt, opt) {
+  const [dpi, q] = COMP[opt.cpreset] || COMP.bal;
+  const k = Math.min(1, (wPt * dpi / 72) / canvas.width);
+  const o = document.createElement("canvas"); o.width = Math.max(1, Math.round(canvas.width * k)); o.height = Math.max(1, Math.round(canvas.height * k));
+  const x = o.getContext("2d"); x.fillStyle = "#fff"; x.fillRect(0, 0, o.width, o.height);
+  if (opt.cgray) x.filter = "grayscale(1)";
+  x.imageSmoothingQuality = "high"; x.drawImage(canvas, 0, 0, o.width, o.height);
+  const img = await doc.embedJpg(new Uint8Array(await (await toBlob(o, q)).arrayBuffer()));
+  const page = doc.addPage([wPt, hPt]); page.drawImage(img, { x: 0, y: 0, width: wPt, height: hPt });
+  o.width = o.height = 0;
+}
+const fmtSize = n => n >= 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
 
 /* ---------- Tesseract ---------- */
 async function getTess() {
@@ -611,7 +645,7 @@ function toWinAnsi(s, font) {
   return out;
 }
 async function buildPdf(f) {
-  const doc = await PDFLib.PDFDocument.load(f.bytes.slice(0), { ignoreEncryption: true });
+  const doc = await PDFLib.PDFDocument.load((f.base || f.bytes).slice(0), { ignoreEncryption: true });
   const font = await doc.embedFont(PDFLib.StandardFonts.Helvetica);
   const pages = doc.getPages(), inv = !!(PDFLib.setTextRenderingMode && PDFLib.TextRenderingMode);
   f.skipped = 0;
@@ -748,6 +782,7 @@ const safeName = t => t.replace(/[^\p{L}\p{N} ._-]/gu, "").replace(/\s+/g, " ").
 function composeName(f) {
   const sep = $("sep").value, inner = sep === " - " ? " " : sep;
   const base = f.name.replace(/\.pdf$/i, ""), bits = [];
+  if (f.ocrOff) return safeName(base + " compressed") || "compressed";
   for (const p of parts) {
     if (!p.on) continue;
     if (p.id === "orig") bits.push(base);
@@ -858,7 +893,7 @@ async function analyse(f) {
 $("sep").addEventListener("change", () => refreshNames(false));
 $("dmy").addEventListener("change", () => refreshNames(true));
 $("applynames").addEventListener("click", async () => {
-  const eng = $("engine").value, n = nWords(), done = files.filter(f => f.out);
+  const eng = $("engine").value, n = nWords(), done = files.filter(f => f.out && !f.ocrOff);
   $("applynames").disabled = true;
   try {
     for (const f of done) {
@@ -871,7 +906,7 @@ $("applynames").addEventListener("click", async () => {
   } finally { $("applynames").disabled = false; }
 });
 /* ---------- saved settings ---------- */
-const FIELD_IDS = ["thr", "m1", "vlmid", "cmodel", "useBase", "vlm", "detect", "enh", "gpu", "sep", "dmy", "engine", "rememberKey"];
+const FIELD_IDS = ["thr", "m1", "vlmid", "cmodel", "useBase", "vlm", "detect", "enh", "gpu", "sep", "dmy", "engine", "rememberKey", "doOcr", "doComp", "cpreset", "cgray"];
 function applySaved() {
   const f = saved.f || {};
   for (const id of FIELD_IDS) {
@@ -904,6 +939,15 @@ document.addEventListener("input", saveSettings);
 document.addEventListener("change", saveSettings);
 $("resetset").addEventListener("click", () => { try { localStorage.removeItem(SKEY); } catch (e) {} location.reload(); });
 applySaved();
+const COMP = { high: [200, 0.8], bal: [150, 0.65], small: [110, 0.5], tiny: [90, 0.4] };
+function syncTasks() {
+  const o = $("doOcr").checked, c = $("doComp").checked;
+  $("compfields").hidden = !c; $("s-readers").hidden = !o; $("s-names").hidden = !o;
+  $("go").textContent = o && c ? "Make searchable and compress" : c ? "Compress" : "Make searchable";
+  updateGo();
+}
+["doOcr", "doComp"].forEach(id => $(id).addEventListener("change", syncTasks));
+syncTasks();
 renderTiles(); refreshNames(false);
 /* app-like behaviour: drop anywhere, Cmd/Ctrl+O to open, Cmd/Ctrl+Enter to run */
 ["dragover", "drop"].forEach(t => addEventListener(t, e => { if (e.target.closest && e.target.closest("#drop")) return; if (e.dataTransfer && [...e.dataTransfer.types].includes("Files")) { e.preventDefault(); if (t === "drop") addFiles(e.dataTransfer.files); } }));
@@ -1128,8 +1172,10 @@ async function processFile(f, opt) {
   let claudeLeft = MAX_CLAUDE_LINES;
   const pdf = await pdfjsLib.getDocument({ data: f.bytes.slice(0) }).promise;
   const N = pdf.numPages;
-  const tess = await getTess();
-  if (!tess) throw new Error("Tesseract could not start: " + (tessError && tessError.message || "unknown error"));
+  const tess = opt.ocr ? await getTess() : null;
+  if (opt.ocr && !tess) throw new Error("Tesseract could not start: " + (tessError && tessError.message || "unknown error"));
+  f.ocrOff = !opt.ocr; f.base = null; f.origSize = f.bytes.byteLength;
+  const compDoc = opt.comp ? await PDFLib.PDFDocument.create() : null;
 
   for (let n = 1; n <= N; n++) {
     if (cancelled) { f.status = "queued"; f.msg = "Stopped"; syncCard(f); return; }
@@ -1137,6 +1183,12 @@ async function processFile(f, opt) {
     setProg(f, (n - 1) / N, `Page ${n} of ${N}`);
     setStatus(`${tag}: rendering`);
     const canvas = await renderPage(pdf, n);
+    if (compDoc) {
+      setStatus(`${tag}: compressing`);
+      const vp1 = (await pdf.getPage(n)).getViewport({ scale: 1 });
+      await addCompPage(compDoc, canvas, vp1.width, vp1.height, opt);
+    }
+    if (!opt.ocr) { canvas.width = canvas.height = 0; continue; }
     setStatus(`${tag}: Tesseract`);
     const { data } = await tess.recognize(opt.enh ? enhance(canvas) : canvas, {}, { blocks: true });
     const lines = extractLines(data);
@@ -1202,20 +1254,32 @@ async function processFile(f, opt) {
     if (f.reviews.some(r => r.page === n)) await savePageImage(f, n, canvas);
     canvas.width = canvas.height = 0;
   }
+  let compNote = "";
+  if (compDoc) {
+    setStatus(`${f.name}: saving compressed pages`);
+    const cb = await compDoc.save();
+    if (cb.byteLength < f.origSize * 0.95) { f.base = cb; compNote = `Compressed ${fmtSize(f.origSize)} to ${fmtSize(cb.byteLength)}`; }
+    else compNote = `Compression would not make this file smaller (${fmtSize(f.origSize)}), so the original pages were kept`;
+  }
+  if (!opt.ocr) {
+    f.out = f.base || f.bytes; f.pageCount = N; f.nameEdited = false; f.exportName = composeName(f);
+    f.status = "done"; f.pct = 1; f.msg = `${N} page${N > 1 ? "s" : ""}. ${compNote}`;
+    syncCard(f); refreshNames(false); return;
+  }
   setStatus(`${f.name}: building PDF`);
   f.out = await buildPdf(f); f.dirty = false; f.pageCount = N; f.nameEdited = false;
   setStatus(`${f.name}: summarising`);
   await analyse(f);
   const total = f.pages.reduce((a, p) => a + p.lines.length, 0);
   f.status = "done"; f.pct = 1;
-  f.msg = `${N} page${N > 1 ? "s" : ""}, ${total} lines: ${stats.typed} typed and confident, ${stats.hw} sent to handwriting models, ${stats.claude} settled by Claude, ${stats.flagged} to check by eye` + (f.skipped ? `. ${f.skipped} rotated page(s) left without text` : "") + (f.apiError ? `. Claude error: ${f.apiError}` : "") + (f.vlmError ? `. Vision model could not run: ${f.vlmError}` : "");
+  f.msg = `${N} page${N > 1 ? "s" : ""}, ${total} lines: ${stats.typed} typed and confident, ${stats.hw} sent to handwriting models, ${stats.claude} settled by Claude, ${stats.flagged} to check by eye` + (f.skipped ? `. ${f.skipped} rotated page(s) left without text` : "") + (f.apiError ? `. Claude error: ${f.apiError}` : "") + (f.vlmError ? `. Vision model could not run: ${f.vlmError}` : "") + (compNote ? `. ${compNote}` + (f.base ? ` (final file ${fmtSize(f.out.byteLength)} with text layer)` : "") : "");
   syncCard(f); buildChecker(f); refreshNames(false);
 }
 
 $("go").addEventListener("click", async () => {
   if (running) return;
   running = true; cancelled = false; updateGo(); $("stop").hidden = false;
-  const opt = { thr: +$("thr").value, m1: $("m1").value, useBase: $("useBase").checked, detect: $("detect").checked, enh: $("enh").checked, key: $("apikey").value.trim(), cmodel: $("cmodel").value.trim() || "claude-sonnet-5-5", vlm: $("vlm").checked, vlmid: $("vlmid").value };
+  const opt = { ocr: $("doOcr").checked, comp: $("doComp").checked, cpreset: $("cpreset").value, cgray: $("cgray").checked, thr: +$("thr").value, m1: $("m1").value, useBase: $("useBase").checked, detect: $("detect").checked, enh: $("enh").checked, key: $("apikey").value.trim(), cmodel: $("cmodel").value.trim() || "claude-sonnet-5-5", vlm: $("vlm").checked, vlmid: $("vlmid").value };
   for (const f of files) {
     if (cancelled) break;
     if (f.status !== "queued" && f.status !== "error") continue;
