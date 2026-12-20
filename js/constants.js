@@ -40,6 +40,7 @@ export const VOTE_AGREEMENT = 0.8;                  // similarity at which two r
 export const TESSERACT_TRUSTED_CONFIDENCE = 50;     // Tesseract wins a tie only above this confidence (0-100)
 export const CLAUDE_ACCEPT_CONFIDENCE = 0.6;        // below this, a Claude reading is still flagged for checking
 export const CLAUDE_BATCH_SIZE = 5;                 // lines per Claude request
+export const CLAUDE_MAX_CONCURRENT = 3;             // Claude requests in flight at once
 export const CLAUDE_MAX_LINES_PER_FILE = 150;       // cost cap per file
 export const CLAUDE_MAX_RETRIES = 3;                // attempts after HTTP 429
 export const CLAUDE_RETRY_DELAY_MS = 8000;
@@ -47,6 +48,13 @@ export const MODEL_INPUT_MAX_ASPECT = 9;            // wider lines are split int
 export const MODEL_CHUNK_ASPECT = 7;
 export const MIN_USEFUL_REGION_CHARS = 2;           // ink-region readings with fewer letters/digits are dropped
 export const MIN_DISAGREED_REGION_CHARS = 4;
+
+/* ---- parallelism (see planThreads in concurrency.js) ---- */
+export const TESSERACT_MAX_WORKERS = 4;             // Tesseract workers, each reading one page at a time
+export const MODEL_MAX_WORKERS = 2;                 // single-threaded handwriting-model workers when the page is not cross-origin isolated
+export const MODEL_MAX_THREADS = 4;                 // threads for the one model worker when it is
+export const TROCR_MAX_NEW_TOKENS = 48;
+export const VISION_MAX_NEW_TOKENS = 64;
 
 /* ---- compression presets: [target dpi, JPEG quality] ---- */
 export const COMPRESSION_PRESETS = Object.freeze({
