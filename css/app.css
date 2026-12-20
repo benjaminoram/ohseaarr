@@ -187,3 +187,11 @@ summary.disc{font-size:13.5px;font-style:italic}
 .chip:hover{border-color:var(--acc)}
 .loupe{border-color:var(--acc)}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
+/* Two rows of drifting waves above the titlebar divider, drawn like the sea in the icon */
+.titlebar>:not(.waves){position:relative;z-index:1}
+.waves{position:absolute;left:0;right:0;bottom:0;height:16px;overflow:hidden;pointer-events:none}
+.wave{position:absolute;bottom:0;left:0;right:0;background-repeat:repeat-x;background-position:0 100%;will-change:transform}
+.wave.back{height:16px;left:-128px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='128' height='16' viewBox='0 0 128 16'><path d='M0 6 q32 -7 64 0 t64 0 V16 H0Z' fill='%23c4e0f2'/><path d='M0 6 q32 -7 64 0 t64 0' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.5' stroke-linecap='round'/></svg>");animation:wave-drift-128 9s linear infinite}
+.wave.front{height:12px;left:-96px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='96' height='12' viewBox='0 0 96 12'><path d='M0 6 q24 -6 48 0 t48 0 V12 H0Z' fill='%23a8d3ee'/><path d='M0 6 q24 -6 48 0 t48 0' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.5' stroke-linecap='round'/></svg>");animation:wave-drift-96 5.5s linear infinite reverse}
+@keyframes wave-drift-128{to{transform:translateX(128px)}}
+@keyframes wave-drift-96{to{transform:translateX(96px)}}
