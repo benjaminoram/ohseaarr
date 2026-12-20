@@ -76,7 +76,7 @@ select.ctl{padding-right:4px}
 /* detailed progress while a file is working */
 .prog{margin-top:8px;display:grid;gap:8px;font-size:12px}
 .ptime{color:var(--mute);font-variant-numeric:tabular-nums}
-.acts,.steps{list-style:none;margin:0;padding:0;display:grid;gap:5px}
+.prog .acts,.steps{list-style:none;margin:0;padding:0;display:grid;gap:5px}
 .act,.step{display:grid;grid-template-columns:14px minmax(0,1fr) minmax(60px,140px) minmax(92px,auto);gap:2px 10px;align-items:center}
 .act{grid-template-columns:minmax(0,1fr) minmax(60px,140px) 44px}
 .act .slbl{color:var(--ink)}
@@ -287,4 +287,14 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
   .tile{touch-action:manipulation}
   .tile .grip{touch-action:none;align-self:stretch;align-items:center;padding:0 10px 0 6px;margin-left:-6px}
   .ctxwrap.lens-on canvas{touch-action:none}
+}
+/* progress steps on a phone: the label gets the row, the bar goes underneath */
+@media (max-width:560px){
+  .step{grid-template-columns:14px minmax(0,1fr) auto}
+  .step .slbl,.act .slbl{white-space:normal}
+  .step .scount{grid-column:3;grid-row:1}
+  .step .sbar{grid-column:2/-1;grid-row:2}
+  .act{grid-template-columns:minmax(0,1fr) auto}
+  .act .scount{grid-column:2;grid-row:1}
+  .act .sbar{grid-column:1/-1;grid-row:2}
 }
