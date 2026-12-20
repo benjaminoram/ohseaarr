@@ -1,20 +1,24 @@
-// Browser-side neural models via transformers.js: TrOCR (handwriting) and a small vision-language model.
-import { TRANSFORMERS_URL, VISION_DTYPE_GPU, VISION_DTYPE_CPU } from "../constants.js";
+// Browser-side neural models via transformers.js.
+// The handwriting readers (TrOCR and a small vision-language model) run in a pool of module workers
+// (model-worker.js), so lines are read in parallel and the page stays responsive.
+// The summary model still runs on this thread through getTransformers().
+import { TRANSFORMERS_URL } from "../constants.js";
 import { reportStatus } from "../events.js";
-import { chunkLine, toJpegBlob } from "./image.js";
+import { cpuCores, planThreads } from "../concurrency.js";
+import { chunkLine } from "./image.js";
 
+/* ---------- main-thread runtime, for the summary model ---------- */
 let transformers = null;              // the loaded transformers.js module
 let loading = null;                   // in-flight import, so concurrent callers share one load
-const pipelines = new Map();          // model id -> image-to-text pipeline
-let vision = null;                    // { id, processor, model }
 
-export function ensureTransformers() {
+export function getTransformers() {
   if (transformers) return Promise.resolve(transformers);
   if (!loading) {
     loading = (async () => {
       reportStatus("Loading the model runtime...");
       const mod = await import(TRANSFORMERS_URL);
       mod.env.allowLocalModels = false;
+      // One thread here: several threads would need to block the main thread, which browsers do not allow.
       try { const w = mod.env.backends.onnx.wasm; w.proxy = false; w.numThreads = 1; }
       catch (e) { console.warn("Could not tune the WASM backend", e); }
       return (transformers = mod);
@@ -22,8 +26,6 @@ export function ensureTransformers() {
   }
   return loading;
 }
-/** The loaded transformers.js module, for modules that build their own pipelines (summaries). */
-export const getTransformers = ensureTransformers;
 
 /** Download progress reporter for a model, shown in the status line. */
 export function downloadReporter(label) {
@@ -33,62 +35,91 @@ export function downloadReporter(label) {
   };
 }
 
-/** Try WebGPU first when asked and available, then fall back to WASM. */
-async function withDeviceFallback(wantGpu, what, load) {
-  if (wantGpu && navigator.gpu) {
-    try { return await load("webgpu"); } catch (e) { console.warn(`WebGPU failed for ${what}, using WASM`, e); }
+/* ---------- the worker pool ---------- */
+let pool = null;
+
+function createPool(useWebGpu) {
+  const isolated = !!self.crossOriginIsolated;
+  const plan = planThreads({ cores: cpuCores(), isolated, webGpu: useWebGpu });
+  const workers = [], queue = [], firstLoads = new Map();
+  let nextId = 1;
+  for (let i = 0; i < plan.modelWorkers; i++) {
+    const w = new Worker(new URL("./model-worker.js", import.meta.url), { type: "module" });
+    const slot = { w, busy: null };
+    w.onmessage = ({ data }) => {
+      if (data.type === "status") { reportStatus(data.text); return; }
+      const job = slot.busy;
+      if (!job || job.id !== data.id) return;   // e.g. the reply to "init", which is not a queued job
+      slot.busy = null;
+      if (data.error) job.reject(new Error(data.error)); else job.resolve(data.text);
+      pump();
+    };
+    w.onerror = e => {
+      e.preventDefault();
+      const job = slot.busy; slot.busy = null;
+      if (job) job.reject(new Error("model worker failed: " + (e.message || "could not start")));
+      pump();
+    };
+    w.postMessage({ id: 0, kind: "init", threads: plan.modelThreads });
+    workers.push(slot);
   }
-  return load("wasm");
-}
-
-async function getTrocrPipeline(modelId, useWebGpu) {
-  if (pipelines.has(modelId)) return pipelines.get(modelId);
-  const tf = await ensureTransformers();
-  const progress = downloadReporter(modelId.split("/")[1]);
-  const pipe = await withDeviceFallback(useWebGpu, modelId, device => tf.pipeline("image-to-text", modelId, { device, progress_callback: progress }));
-  pipelines.set(modelId, pipe);
-  return pipe;
-}
-
-/** Run a model over each chunk of a line image and join the pieces into one string. */
-async function readChunks(lineCanvas, readOne) {
-  const pieces = [];
-  for (const chunk of chunkLine(lineCanvas)) {
-    const url = URL.createObjectURL(await toJpegBlob(chunk, 0.92));
-    try { pieces.push(await readOne(url)); } finally { URL.revokeObjectURL(url); }
+  function pump() {
+    for (let q = 0; q < queue.length; q++) {
+      const job = queue[q];
+      const slot = job.only !== undefined ? (workers[job.only].busy ? null : workers[job.only]) : workers.find(s => !s.busy);
+      if (!slot) continue;
+      queue.splice(q--, 1);
+      if (job.skip && job.skip()) { job.resolve(null); continue; }
+      slot.busy = job;
+      slot.w.postMessage(job.message);
+    }
   }
-  return pieces.join(" ").replace(/\s+/g, " ").trim();
+  function enqueue(message, skip, only) {
+    return new Promise((resolve, reject) => { queue.push({ id: message.id, message: { ...message }, skip, only, resolve, reject }); pump(); });
+  }
+  /**
+   * Queue one reading. The first use of a model runs on worker 0 alone, so its files download once;
+   * the other workers then load it from the browser's cache. The vision model only ever runs on worker 0.
+   */
+  async function run(message, skip) {
+    message.id = nextId++;
+    if (message.kind === "vision" || workers.length === 1) return enqueue(message, skip, 0);
+    const key = message.kind + " " + message.modelId;
+    if (!firstLoads.has(key)) {
+      const first = enqueue(message, skip, 0);
+      firstLoads.set(key, first.catch(() => {}));
+      return first;
+    }
+    await firstLoads.get(key);
+    return enqueue(message, skip);
+  }
+  const terminate = () => { for (const s of workers) s.w.terminate(); for (const j of queue) j.reject(new Error("model workers restarted")); };
+  return { key: `${plan.modelWorkers}x${plan.modelThreads}`, run, terminate, size: workers.length };
 }
 
-/** Read one cropped line with a TrOCR model. */
-export async function readWithTrocr(modelId, lineCanvas, { useWebGpu = false } = {}) {
-  const pipe = await getTrocrPipeline(modelId, useWebGpu);
-  return readChunks(lineCanvas, async url => ((await pipe(url, { max_new_tokens: 48 }))[0]?.generated_text || "").trim());
+function getPool(useWebGpu) {
+  const isolated = !!self.crossOriginIsolated;
+  const plan = planThreads({ cores: cpuCores(), isolated, webGpu: useWebGpu });
+  if (pool && pool.key !== `${plan.modelWorkers}x${plan.modelThreads}`) { pool.terminate(); pool = null; }
+  return pool || (pool = createPool(useWebGpu));
 }
 
-async function getVisionModel(modelId, useWebGpu) {
-  if (vision && vision.id === modelId) return vision;
-  const tf = await ensureTransformers();
-  const progress = downloadReporter(modelId.split("/")[1]);
-  const processor = await tf.AutoProcessor.from_pretrained(modelId, { progress_callback: progress });
-  const model = await withDeviceFallback(useWebGpu, modelId, device =>
-    tf.AutoModelForVision2Seq.from_pretrained(modelId, { dtype: device === "webgpu" ? VISION_DTYPE_GPU : VISION_DTYPE_CPU, device, progress_callback: progress }));
-  return (vision = { id: modelId, processor, model });
-}
-
-const VISION_PROMPT = "Transcribe the text in this image exactly, on a single line. Reply with only the text.";
-
-/** Read one cropped line with a small vision-language model. */
-export async function readWithVisionModel(modelId, lineCanvas, { useWebGpu = false } = {}) {
-  const { processor, model } = await getVisionModel(modelId, useWebGpu);
-  const tf = await ensureTransformers();
-  return readChunks(lineCanvas, async url => {
-    const image = await tf.load_image(url);
-    const messages = [{ role: "user", content: [{ type: "image" }, { type: "text", text: VISION_PROMPT }] }];
-    const prompt = processor.apply_chat_template(messages, { add_generation_prompt: true });
-    const inputs = await processor(prompt, [image], { do_image_splitting: false });
-    const ids = await model.generate({ ...inputs, max_new_tokens: 64, do_sample: false });
-    const out = processor.batch_decode(ids.slice(null, [inputs.input_ids.dims.at(-1), null]), { skip_special_tokens: true });
-    return (out[0] || "").trim();
+/* ---------- reading lines ---------- */
+/** Pixels of each chunk of a cropped line, ready to send to a worker. Make once per line, reuse for every model. */
+export function lineChunks(lineCanvas) {
+  return chunkLine(lineCanvas).map(c => {
+    const { data, width, height } = c.getContext("2d", { willReadFrequently: true }).getImageData(0, 0, c.width, c.height);
+    return { data, width, height };
   });
 }
+
+/**
+ * Read one line with a TrOCR model. chunks come from lineChunks().
+ * Resolves to the text, or to null when skip() said to drop the job before it started (the user pressed Stop).
+ */
+export const readWithTrocr = (modelId, chunks, { useWebGpu = false, skip } = {}) =>
+  getPool(useWebGpu).run({ kind: "trocr", modelId, chunks, useWebGpu }, skip);
+
+/** Read one line with the small vision-language model. Same contract as readWithTrocr. */
+export const readWithVisionModel = (modelId, chunks, { useWebGpu = false, skip } = {}) =>
+  getPool(useWebGpu).run({ kind: "vision", modelId, chunks, useWebGpu }, skip);
