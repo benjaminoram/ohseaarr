@@ -13,7 +13,9 @@ import { renderTiles, initTiles } from "./ui/tiles.js";
 import { buildChecker, clearChecker } from "./ui/checker.js";
 import { initScrollbarOffset } from "./ui/layout.js";
 import { initWaves } from "./ui/waves.js";
+import { initWindowBounds } from "./ui/window.js";
 
+initWindowBounds();
 pdfjsLib.GlobalWorkerOptions.workerSrc = PDFJS_WORKER_URL;
 
 const files = [];                 // every file record, in the order added

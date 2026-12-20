@@ -76,6 +76,8 @@ export const CHECKER_CONTEXT_OPTIONS = [["0", "Line"], ["1", "±1 line"], ["3", 
 /* ---- storage ---- */
 export const SETTINGS_KEY = "ohseearr-settings-v2";
 export const LEGACY_SETTINGS_KEY = "ohseearr-settings-v1";
+export const WINDOW_BOUNDS_KEY = "ohseearr-window-v1";       // installed app window size and position
+export const WINDOW_MIN_SIZE = Object.freeze({ width: 360, height: 400 }); // px, smallest size restored
 
 /* ---- title bar waves (see ui/waves.js); lengths in px, speeds in px/s ---- */
 export const WAVE_COMPONENTS = 4;         // wave trains added together on each row
