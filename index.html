@@ -9,48 +9,52 @@
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <title>Scan OCR to Searchable PDF (local handwriting models)</title>
 <style>
-:root{--bg:#cfd4dd;--panel:#eef0f4;--ink:#1c2433;--mute:#667085;--line:#c5cbd6;--acc:#26803f;--accbg:#dde8e0;--warn:#b45309;--warnbg:#fbeedd;--bad:#b42318;color-scheme:light}
+:root{--bg:#f2f4f7;--panel:#fff;--ink:#1c2433;--mute:#667085;--line:#d9dee7;--acc:#26803f;--accbg:#dde8e0;--warn:#b45309;--warnbg:#fbeedd;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:13px/1.4 system-ui,-apple-system,"Segoe UI",sans-serif}
-.app{max-width:1040px;margin:0 auto;padding:20px 16px 60px;display:grid;gap:10px}
-.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:2px}
-h1{font-size:20px;margin:0;display:flex;align-items:center;gap:10px}
-h1 img{width:32px;height:32px;border-radius:7px}
-.ver{font-size:10px;font-weight:400;color:var(--mute)}
-.pal{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
-.hd{font-size:16px;font-weight:700;color:#000;margin:0 0 4px 2px}
-summary.disc{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding:3px 0;user-select:none}
+.app{max-width:900px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:16px}
+.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-bottom:14px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;letter-spacing:-.01em;margin:0;display:flex;align-items:center;gap:12px}
+h1 img{width:40px;height:40px;border-radius:9px}
+.ver{font-size:11px;font-weight:400;color:var(--mute);align-self:flex-end;margin-bottom:4px}
+.pal{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px 18px 18px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+.hd{display:flex;align-items:center;gap:10px;font-size:18px;font-weight:700;color:#000;margin:0 0 8px}
+.hd .n{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--acc);color:#fff;font-size:13px;font-weight:700;flex:none}
+.pal>.fields,.pal>.row,.pal>.tiles,.pal>#drop{margin-top:14px}
+.opts{border-top:1px solid var(--line);margin-top:16px;padding-top:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 18px}
+summary.disc{list-style:none;cursor:pointer;display:flex;align-items:center;gap:6px;color:var(--mute);font-size:12px;padding:2px 0;user-select:none}
 summary.disc::-webkit-details-marker{display:none}
 summary.disc::before{content:"";width:5px;height:5px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(-45deg);transition:transform .12s;flex:none;margin:0 4px 0 2px}
 details[open]>summary.disc::before{transform:rotate(45deg)}
 summary.disc:hover{color:var(--ink)}
-.ctxbody{margin:2px 0 8px 17px;color:#445;font-size:12px;max-width:74ch}
+.ctxbody{margin:4px 0 10px 17px;color:#445;font-size:12px;max-width:74ch}
 .ctxbody p{margin:0 0 6px}
-.ctl,select.ctl,input.ctl{height:24px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);font:inherit;padding:0 7px}
+.ctl,select.ctl,input.ctl{height:30px;border:1px solid var(--line);border-radius:5px;background:#fff;color:var(--ink);font:inherit;padding:0 7px}
 select.ctl{padding-right:4px}
-.btn{height:24px;border:1px solid var(--line);border-radius:5px;background:#e4e7ee;color:var(--ink);padding:0 11px;font:inherit;cursor:pointer;white-space:nowrap}
+.btn{height:30px;border:1px solid var(--line);border-radius:5px;background:#e4e7ee;color:var(--ink);padding:0 11px;font:inherit;cursor:pointer;white-space:nowrap}
 .btn:hover{background:#d9dde7}
 .btn.pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
+#go{height:38px;padding:0 22px;font-size:14px}
 .btn.pri:hover{background:#1f6d36}
 .btn:disabled{opacity:.4;cursor:default;pointer-events:none}
 .btn[hidden]{display:none}
 .seg{display:inline-flex}
-.seg button{height:24px;border:1px solid var(--line);background:#fff;padding:0 9px;font:inherit;cursor:pointer;margin-left:-1px;color:var(--ink)}
+.seg button{height:28px;border:1px solid var(--line);background:#fff;padding:0 9px;font:inherit;cursor:pointer;margin-left:-1px;color:var(--ink)}
 .seg button:first-child{border-radius:5px 0 0 5px;margin-left:0}
 .seg button:last-child{border-radius:0 5px 5px 0}
 .seg button.s{background:var(--acc);color:#fff;border-color:var(--acc);position:relative}
 .ico{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#drop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border:1.5px dashed #aab2c2;border-radius:6px;padding:16px 12px;text-align:center;background:#fff;cursor:pointer;color:#334}
+#drop{display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap;border:1.5px dashed #aab2c2;border-radius:8px;padding:28px 12px;text-align:center;background:#f8fafc;cursor:pointer;color:#334}
 #drop.over{border-color:var(--acc);background:var(--accbg)}
 #drop b{font-weight:600}
 #drop span{color:var(--mute)}
-.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:8px 18px;align-items:end}
-.fld{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--mute)}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px 20px;align-items:end}
+.fld{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;color:#344054}
 .fld .ctl{width:100%}
-.fld.inline{flex-direction:row;align-items:center;gap:7px;font-size:12px;color:var(--ink)}
+.fld.inline{flex-direction:row;align-items:center;gap:8px;font-size:13px;font-weight:400;color:var(--ink)}
 .fld.inline input{margin:0}
 .fld output{color:var(--ink);font-weight:600}
-.sub-h{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--mute);margin:10px 0 4px 2px}
+.sub-h{font-size:13px;font-weight:700;color:#000;margin:10px 0 4px 2px}
 .tiles{display:flex;gap:6px;overflow-x:auto;padding:2px 2px 6px;touch-action:pan-y}
 .tile{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 6px;border:1px solid var(--line);border-radius:5px;background:#fff;color:#334;cursor:grab;user-select:none;white-space:nowrap;flex:none;transition:transform .12s;outline-offset:2px}
 .tile .grip{display:flex;color:#98a1b3}
@@ -59,12 +63,12 @@ select.ctl{padding-right:4px}
 .tile.drag{transition:none;z-index:5;position:relative;box-shadow:0 6px 18px rgba(0,0,0,.25);cursor:grabbing}
 .tile input[type=number]{width:42px;height:20px;border:1px solid var(--line);border-radius:4px;padding:0 3px;font:inherit;text-align:center;color:var(--ink)}
 .tiles.dragging .tile:not(.drag){pointer-events:none}
-#preview{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#fff;border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin-top:6px;color:#334}
+#preview{font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;word-break:break-all;background:#f8fafc;border:1px solid var(--line);border-radius:5px;padding:5px 8px;margin-top:6px;color:#334}
 .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #status{color:#334;min-height:1.4em;margin-top:6px;font-size:12px}
-.file{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:9px 12px 11px}
+.file{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px 18px 16px;box-shadow:0 1px 2px rgba(16,24,40,.05)}
 .fhead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start;flex-wrap:wrap}
-.fname{font-weight:600;word-break:break-all}
+.fname{font-weight:700;font-size:14px;word-break:break-all}
 .meta{color:var(--mute);font-size:12px}
 .meta.err{color:var(--bad)}
 .fact{display:flex;gap:6px;flex-wrap:wrap}
@@ -73,7 +77,7 @@ select.ctl{padding-right:4px}
 .summ{font-size:12px;margin:8px 0 4px;color:#334}
 .namebox{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mute);margin:6px 0 8px}
 .namebox input{flex:1;min-width:0}
-.chk{margin-top:8px;border-top:1px solid var(--line);padding-top:6px}
+.chk{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
 .chkh .ttl{font-size:14px;font-weight:700;color:#000}
 .badge{margin-left:6px;font-size:11px;color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:0 8px}
 .badge.w{color:var(--warn);border-color:var(--warn);background:var(--warnbg)}
@@ -135,7 +139,7 @@ select.ctl{padding-right:4px}
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
 <section class="pal" id="s-files">
-  <div class="hd">1 · Files</div>
+  <div class="hd"><span class="n">1</span>Files</div>
   <details><summary class="disc">About this step</summary><div class="ctxbody">
     <p>Drop one or more scanned PDFs. They are read in this browser and are not uploaded anywhere.</p>
     <p>Each output keeps your original scan exactly as it was and adds an invisible text layer on top, so the PDF looks the same but can be searched and copied.</p>
@@ -147,7 +151,7 @@ select.ctl{padding-right:4px}
 </section>
 
 <section class="pal" id="s-readers">
-  <div class="hd">2 · Readers</div>
+  <div class="hd"><span class="n">2</span>Readers</div>
   <details><summary class="disc">About the readers</summary><div class="ctxbody">
     <p>Tesseract reads typed text and reports a confidence for every line. Lines below the doubt level, plus handwriting that Tesseract never detected, are cropped and read by a TrOCR handwriting model.</p>
     <p>If the readers disagree, the larger TrOCR base model reads the line, then optionally a small vision-language model. The reading most readers agree on wins. Lines nobody agrees on are flagged for you in the check panel.</p>
@@ -171,7 +175,7 @@ select.ctl{padding-right:4px}
     </label>
     <label class="fld inline"><input id="rememberKey" type="checkbox"> Remember the key on this device</label>
   </div>
-  <div class="row" style="margin-top:8px;gap:6px 18px">
+  <div class="opts">
     <label class="fld inline"><input id="useBase" type="checkbox" checked> Ask the larger TrOCR model when readers disagree</label>
     <label class="fld inline"><input id="vlm" type="checkbox"> Add the vision model as another reader</label>
     <label class="fld inline"><input id="detect" type="checkbox" checked> Look for handwriting Tesseract missed</label>
@@ -181,7 +185,7 @@ select.ctl{padding-right:4px}
 </section>
 
 <section class="pal" id="s-names">
-  <div class="hd">3 · Output file names</div>
+  <div class="hd"><span class="n">3</span>Output file names</div>
   <details><summary class="disc">About file names</summary><div class="ctxbody">
     <p>Click a tile to include or leave out that part. Drag a tile left or right to change the order. With the keyboard, focus a tile and press Space to toggle, or Alt with the arrow keys to move it.</p>
     <p>The date is the first date found in the text, written as YYYY-MM-DD. Numeric dates such as 03/04/2024 follow the day or month order you choose below. If no date is found the name uses "undated".</p>
@@ -189,7 +193,7 @@ select.ctl{padding-right:4px}
     <p>Names are limited to letters, digits, spaces and . _ - and you can type over any single file's name in its card.</p>
   </div></details>
   <div class="tiles" id="tiles" role="list" aria-label="File name parts, drag to reorder"></div>
-  <div class="fields" style="margin-top:6px">
+  <div class="fields">
     <label class="fld">Separator
       <select id="sep" class="ctl"><option value=" - ">space dash space ( - )</option><option value="_">underscore (_)</option><option value="-">dash (-)</option></select>
     </label>
@@ -205,11 +209,11 @@ select.ctl{padding-right:4px}
     </label>
   </div>
   <div id="preview" aria-live="polite"></div>
-  <div class="row" style="margin-top:8px"><button class="btn" id="applynames" type="button">Apply to finished files</button></div>
+  <div class="row"><button class="btn" id="applynames" type="button">Apply to finished files</button></div>
 </section>
 
 <section class="pal" id="s-run">
-  <div class="hd">4 · Run</div>
+  <div class="hd"><span class="n">4</span>Run</div>
   <details><summary class="disc">About running</summary><div class="ctxbody">
     <p>Files are processed one after another. Model inference runs on this tab's CPU and can make the page feel busy for a moment on each line; it stays responsive between lines. Stop finishes the current step and leaves finished files available.</p>
   </div></details>
