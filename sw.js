@@ -3,7 +3,7 @@
 // Model weights are cached separately by the model runtime in the browser's Cache Storage.
 // It also makes the app cross-origin isolated, which lets the model runtime use several threads: static hosts
 // cannot set the needed headers, so they are added here to every response from the app's own origin.
-const SHELL = "ohseearr-shell-a5ec3179d9", CDN = "ohseearr-cdn-v2";
+const SHELL = "ohseearr-shell-4a785346c4", CDN = "ohseearr-cdn-v2";
 const FILES = [
   "./",
   "css/app.css",
@@ -24,6 +24,7 @@ const FILES = [
   "js/events.js",
   "js/format.js",
   "js/naming.js",
+  "js/ocr/download-progress.js",
   "js/ocr/image.js",
   "js/ocr/ink.js",
   "js/ocr/model-worker.js",
@@ -33,6 +34,7 @@ const FILES = [
   "js/pdf/build.js",
   "js/pdf/compress.js",
   "js/pipeline.js",
+  "js/progress.js",
   "js/pwa.js",
   "js/settings.js",
   "js/text/dates.js",
