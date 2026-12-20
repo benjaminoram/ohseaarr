@@ -1,7 +1,7 @@
 // Caches the app shell, and the library files it loads from cdn.jsdelivr.net, so the app opens offline.
 // Model weights are cached separately by the model runtime in the browser's Cache Storage.
-const SHELL = "ocr-pdf-shell-v3", CDN = "ocr-pdf-cdn-v1";
-const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "fonts/SourceSerif4-latin.woff2", "fonts/SourceSerif4-italic-latin.woff2"];
+const SHELL = "ocr-pdf-shell-v4", CDN = "ocr-pdf-cdn-v1";
+const FILES = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png", "icons/logo.svg", "fonts/SourceSerif4-latin.woff2", "fonts/SourceSerif4-italic-latin.woff2"];
 
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(SHELL).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
