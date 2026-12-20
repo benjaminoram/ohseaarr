@@ -189,9 +189,6 @@ summary.disc{font-size:13.5px;font-style:italic}
 input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)}
 /* Two rows of drifting waves above the titlebar divider, drawn like the sea in the icon */
 .titlebar>:not(.waves){position:relative;z-index:1}
-.waves{position:absolute;left:0;right:0;bottom:0;height:28px;overflow:hidden;pointer-events:none}
-.wave{position:absolute;bottom:0;left:0;right:0;background-repeat:repeat-x;background-position:0 100%;will-change:transform}
-.wave.back{height:28px;left:-160px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='28' viewBox='0 0 160 28'><path d='M0 12 q40 -13 80 0 t80 0 V28 H0Z' fill='%23c4e0f2'/><path d='M0 12 q40 -13 80 0 t80 0' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.5' stroke-linecap='round'/></svg>");animation:wave-drift-160 11s linear infinite}
-.wave.front{height:20px;left:-112px;background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' width='112' height='20' viewBox='0 0 112 20'><path d='M0 11 q28 -10 56 0 t56 0 V20 H0Z' fill='%23a8d3ee'/><path d='M0 11 q28 -10 56 0 t56 0' fill='none' stroke='%23fff' stroke-opacity='.75' stroke-width='1.5' stroke-linecap='round'/></svg>");animation:wave-drift-112 6.5s linear infinite reverse}
-@keyframes wave-drift-160{to{transform:translateX(160px)}}
-@keyframes wave-drift-112{to{transform:translateX(112px)}}
+.waves{position:absolute;left:0;right:0;bottom:0;height:40px;overflow:hidden;pointer-events:none}
+.wave{position:absolute;bottom:0;left:0;right:0;background-repeat:repeat-x;background-position:0 100%;will-change:transform;animation:wave-drift linear infinite}
+@keyframes wave-drift{to{transform:translateX(1280px)}}
