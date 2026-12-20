@@ -52,7 +52,7 @@
     <path d="M150 330 C 210 360 270 380 336 376 C 420 370 450 312 512 306" fill="none" stroke="#fff" stroke-opacity=".12" stroke-width="12" stroke-linecap="round"/>
     <path d="M220 460 C 300 560 420 600 512 606" fill="none" stroke="#fff" stroke-opacity=".08" stroke-width="16" stroke-linecap="round"/>
   </g>
-  <g id="hat"><g transform="translate(430 420) rotate(-45) scale(.74) translate(-512 -440)"><use href="#hat0"/></g></g>
+  <g id="hat"><g transform="translate(478 468) rotate(-45) scale(.962) translate(-512 -440)"><use href="#hat0"/></g></g>
 </defs>
 
 <g clip-path="url(#tileClip)">
