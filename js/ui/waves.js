@@ -10,11 +10,11 @@ const RISE_END = 0.45, BREAK_END = 0.78;
 
 /** Shape of a swell at phase p (0 to 1): height share h, crest position pk along its width, curl amount c (0 to 1). */
 export function swellProfile(p, breaks) {
-  if (!breaks) return { h: MIN_H + (1 - MIN_H) * Math.sin(Math.PI * p), pk: 0.5, c: 0 };
-  if (p < RISE_END) { const s = p / RISE_END; return { h: MIN_H + (1 - MIN_H) * ease(s), pk: 0.5 + 0.12 * s * s, c: 0 }; }
+  if (!breaks) return { h: MIN_H + (1 - MIN_H) * Math.sin(Math.PI * p), pk: 0.58, c: 0 };
+  if (p < RISE_END) { const s = p / RISE_END; return { h: MIN_H + (1 - MIN_H) * ease(s), pk: 0.58 + 0.04 * s * s, c: 0 }; }
   if (p < BREAK_END) { const s = (p - RISE_END) / (BREAK_END - RISE_END); return { h: 1 - 0.15 * s, pk: 0.62 + 0.06 * s, c: ease(clamp01(s * 1.4)) }; }
   const s = (p - BREAK_END) / (1 - BREAK_END), e = ease(s);
-  return { h: 0.85 + (MIN_H - 0.85) * e, pk: 0.68 + (0.5 - 0.68) * e + 0.12 * Math.sin(Math.PI * s), c: 1 - ease(clamp01((s - 0.35) / 0.65)) };
+  return { h: 0.85 + (MIN_H - 0.85) * e, pk: 0.68 + (0.58 - 0.68) * e + 0.12 * Math.sin(Math.PI * s), c: 1 - ease(clamp01((s - 0.35) / 0.65)) };
 }
 
 /** Path segment for one swell starting at (x0, y) and ending at (x0 + w, y). X maps row coordinates to screen. */
