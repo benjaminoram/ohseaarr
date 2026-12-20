@@ -1,5 +1,5 @@
 // The "check uncertain lines" panel: a virtualised list, a magnified view of the page, and an editor for the text.
-import { h } from "../dom.js";
+import { h, hMarkup } from "../dom.js";
 import { CHECKER_ROW_HEIGHT, CHECKER_CONTEXT_OPTIONS } from "../constants.js";
 import { checkerPrefs, saveSettings } from "../settings.js";
 import { cardOf, syncCard } from "./cards.js";
@@ -51,7 +51,7 @@ export function buildChecker(f) {
   for (const k of ["todo", "all"]) { const b = h("button", "", ""); b.type = "button"; b.dataset.k = k; ui.fbtns[k] = b; b.addEventListener("click", () => { panel.filter = k; panel.sel = null; refreshPanel(panel, true); }); fl.append(b); }
   const cs = h("span", "seg"); ui.cbtns = {};
   for (const [k, lab] of CHECKER_CONTEXT_OPTIONS) { const b = h("button", "", lab); b.type = "button"; b.addEventListener("click", () => setContext(k)); ui.cbtns[k] = b; cs.append(b); }
-  const lc = h("span", "lbl", "Context"); const tl = h("label", "", `<input type="checkbox"> Text of surrounding lines`);
+  const lc = h("span", "lbl", "Context"); const tl = hMarkup("label", "", `<input type="checkbox"> Text of surrounding lines`);
   ui.tcb = tl.querySelector("input"); ui.tcb.checked = checkerPrefs.showNeighbourText;
   ui.tcb.addEventListener("change", () => { checkerPrefs.showNeighbourText = ui.tcb.checked; saveSettings(); panels.forEach(p => { p.ui.tcb.checked = checkerPrefs.showNeighbourText; renderDetail(p); }); });
   const fw = h("span", ""); fw.append(fl);

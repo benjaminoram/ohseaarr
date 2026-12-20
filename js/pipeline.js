@@ -158,12 +158,13 @@ function finishWithoutOcr(f, pageCount, compressionNote, naming, ctl) {
 }
 
 function describeResult(f, stats, compressionNote) {
-  const total = f.pages.reduce((a, p) => a + p.lines.length, 0);
-  return `${pluralPages(f.pageCount)}, ${total} lines: ${stats.typed} typed and confident, ${stats.handwriting} sent to handwriting models, ${stats.claude} settled by Claude, ${stats.flagged} to check by eye`
-    + (f.skippedPages ? `. ${f.skippedPages} rotated page(s) left without text` : "")
-    + (f.apiError ? `. Claude error: ${f.apiError}` : "")
-    + (f.visionError ? `. Vision model could not run: ${f.visionError}` : "")
-    + (compressionNote ? `. ${compressionNote}` + (f.compressedBytes ? ` (final file ${formatSize(f.output.byteLength)} with text layer)` : "") : "");
+  const total = f.pages.reduce((sum, p) => sum + p.lines.length, 0);
+  const notes = [`${pluralPages(f.pageCount)}, ${total} lines: ${stats.typed} typed and confident, ${stats.handwriting} sent to handwriting models, ${stats.claude} settled by Claude, ${stats.flagged} to check by eye`];
+  if (f.skippedPages) notes.push(`${f.skippedPages} rotated page(s) left without text`);
+  if (f.apiError) notes.push(`Claude error: ${f.apiError}`);
+  if (f.visionError) notes.push(`Vision model could not run: ${f.visionError}`);
+  if (compressionNote) notes.push(compressionNote + (f.compressedBytes ? ` (final file ${formatSize(f.output.byteLength)} with text layer)` : ""));
+  return notes.join(". ");
 }
 
 /**

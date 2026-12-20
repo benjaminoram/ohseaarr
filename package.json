@@ -2,6 +2,7 @@
   "name": "ohseaarr",
   "private": true,
   "type": "module",
-  "scripts": { "test": "vitest run", "lint": "eslint js sw.js" },
+  "scripts": { "test": "vitest run", "lint": "eslint js sw.js scripts",
+    "sw": "node scripts/update-sw.mjs" },
   "devDependencies": { "eslint": "^9.0.0", "vitest": "^2.0.0", "globals": "^15.0.0" }
 }

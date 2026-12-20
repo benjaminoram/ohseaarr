@@ -1,5 +1,5 @@
 // One result card per file: progress, summary, name field, download and rebuild buttons.
-import { $, h } from "../dom.js";
+import { $, h, hMarkup } from "../dom.js";
 import { FILE_STATUS } from "../constants.js";
 import { downloadName } from "../naming.js";
 
@@ -19,7 +19,7 @@ const CARD_HTML = `<div class="fhead"><div><div class="fname"></div><div class="
 
 /** @param actions.rebuild async (file) => void, rebuilds the PDF from the edited text */
 export function createCard(f, actions) {
-  const root = h("article", "file", CARD_HTML);
+  const root = hMarkup("article", "file", CARD_HTML);
   const q = s => root.querySelector(s);
   const download = h("button", "btn pri", "Download PDF"); download.type = "button"; download.hidden = true;
   const rebuild = h("button", "btn", "Rebuild PDF with my edits"); rebuild.type = "button"; rebuild.hidden = true; rebuild.disabled = true;

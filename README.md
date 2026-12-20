@@ -29,7 +29,7 @@ The first run downloads the libraries and models; after that the app shell and l
 | `js/ai/claude.js` | Anthropic API calls |
 | `js/naming.js`, `js/settings.js`, `js/constants.js` | Name composition, saved settings, named constants |
 | `js/ui/` | Cards, name tiles, check panel, layout |
-| `js/pwa.js`, `sw.js` | Install prompt, offline caching (bump `SHELL` in `sw.js` when files change) |
+| `js/pwa.js`, `sw.js` | Install prompt, offline caching (`npm run sw` regenerates its file list and cache version) |
 | `test/` | Unit tests for the pure logic |
 
 ## Develop

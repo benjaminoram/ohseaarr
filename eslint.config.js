@@ -12,5 +12,5 @@ export default [
   },
   { files: ["js/pwa.js"], languageOptions: { sourceType: "script", globals: globals.browser } },
   { files: ["sw.js"], languageOptions: { globals: globals.serviceworker } },
-  { files: ["test/**/*.js", "eslint.config.js"], languageOptions: { globals: globals.node } }
+  { files: ["test/**/*.js", "scripts/**/*.mjs", "eslint.config.js"], languageOptions: { globals: globals.node } }
 ];
