@@ -1,6 +1,6 @@
 {
-  "name": "OhSeeArr",
-  "short_name": "OhSeeArr",
+  "name": "OhSeaArr",
+  "short_name": "OhSeaArr",
   "description": "Local OCR and handwriting recognition that turns scanned PDFs into searchable PDFs.",
   "start_url": "./index.html",
   "scope": "./",

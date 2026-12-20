@@ -1,4 +1,4 @@
-Scan to searchable PDF (installable web app)
+OhSeaArr: scan to searchable PDF (installable web app)
 
 Run it from a local address (a service worker, and so installing and offline use, needs http://localhost or https):
 

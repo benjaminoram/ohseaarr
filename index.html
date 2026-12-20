@@ -7,7 +7,7 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<title>Scan OCR to Searchable PDF (local handwriting models)</title>
+<title>OhSeaArr</title>
 <style>
 :root{--bg:#f2f4f7;--panel:#fff;--ink:#1c2433;--mute:#667085;--line:#d9dee7;--acc:#26803f;--accbg:#dde8e0;--warn:#b45309;--warnbg:#fbeedd;--bad:#b42318;color-scheme:light}
 *{box-sizing:border-box}
@@ -209,7 +209,7 @@ input[type=checkbox],input[type=radio],input[type=range]{accent-color:var(--acc)
 <symbol id="i-up" viewBox="0 0 16 16"><path d="M8 11V3M4.500 6.500 8 3l3.500 3.500M3 13.500h10"/></symbol>
 <symbol id="i-mag" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.500"/><path d="M10.500 10.500 14 14"/></symbol>
 </defs></svg>
-<header class="titlebar"><h1><img src="icons/logo.svg" alt=""><span>OhSeeArr</span></h1><small class="ver">v1.0.0</small><button class="btn" id="install" type="button" hidden>Install app</button></header>
+<header class="titlebar"><h1><img src="icons/logo.svg" alt=""><span>OhSeaArr</span></h1><small class="ver">v1.0.0</small><button class="btn" id="install" type="button" hidden>Install app</button></header>
 <div class="scroll" id="scroll"><main class="app">
 <div id="pwanote" class="sub" hidden style="font-size:12px;margin-top:-4px"></div>
 
@@ -723,7 +723,7 @@ async function buildPdf(f) {
       if (inv) page.pushOperators(PDFLib.popGraphicsState());
     }
   });
-  doc.setProducer("Scan OCR to Searchable PDF");
+  doc.setProducer("OhSeaArr");
   return await doc.save();
 }
 
